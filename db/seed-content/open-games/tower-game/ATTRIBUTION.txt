@@ -1,0 +1,9 @@
+tower-game
+
+Upstream repository: https://github.com/iamkun/tower_game
+Pinned commit: c6fa84afe179b661fa71cf7cc8788d0c47ca2875
+Original author(s): BMQB, Inc. / iamkun and Tower Game contributors
+License: MIT — Copyright (c) 2018 BMQB, Inc.
+
+ARKHE COPLAY / Arkhe Coplay 开源精选 is the distribution curator, not the original author.
+The pristine pinned source is preserved under source/. The root runtime contains only the integration changes described in ADAPTATION.txt.

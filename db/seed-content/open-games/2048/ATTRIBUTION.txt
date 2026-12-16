@@ -1,0 +1,9 @@
+2048
+
+Upstream repository: https://github.com/gabrielecirulli/2048
+Pinned commit: 478b6ec346e3787f589e4af751378d06ded4cbbc
+Original author(s): Gabriele Cirulli
+License: MIT — Copyright (c) 2014 Gabriele Cirulli
+
+ARKHE COPLAY / Arkhe Coplay 开源精选 is the distribution curator, not the original author.
+The pristine pinned source is preserved under source/. The root runtime contains only the integration changes described in ADAPTATION.txt.

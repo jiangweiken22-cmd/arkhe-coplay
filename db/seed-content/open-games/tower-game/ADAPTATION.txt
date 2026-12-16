@@ -1,0 +1,1 @@
+Removed Google Analytics; connected the existing setGameFailed(3) game-over callback and real reload control to platform completion/replay messages. Game rules, art and audio are unchanged.

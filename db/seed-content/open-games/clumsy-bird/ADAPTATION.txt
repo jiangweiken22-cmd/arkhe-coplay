@@ -1,0 +1,1 @@
+Added an in-memory localStorage fallback for the iframe sandbox and instrumented the original melonJS state machine so GAME_OVER and a subsequent PLAY state produce completion and replay messages. Removed the legacy SVG-font fallback from the modern runtime while retaining it in source/; WOFF/WOFF2 fonts, game rules, art and audio are unchanged.

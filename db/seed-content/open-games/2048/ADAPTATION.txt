@@ -1,0 +1,1 @@
+Added an in-memory localStorage fallback for the opaque-origin iframe sandbox; observe the original won/game-over overlay to emit real completion and replay messages; removed the misleading official-site hosting note. Game rules and artwork are unchanged.

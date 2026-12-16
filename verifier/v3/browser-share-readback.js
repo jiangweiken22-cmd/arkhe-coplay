@@ -1,0 +1,50 @@
+async page => {
+  const base = "http://localhost:3000";
+  const slug = "local-content-studio";
+  const errors = [];
+  const failedResponses = [];
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("response", response => { if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`); });
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+  await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${base}/opc`, { waitUntil: "networkidle" });
+  const project = await page.evaluate(async projectSlug => {
+    const input = encodeURIComponent(JSON.stringify({ json: { slug: projectSlug } }));
+    const response = await fetch(`/api/trpc/opc.detail?input=${input}`);
+    const body = await response.json();
+    if (!response.ok) throw new Error(`detail status ${response.status}`);
+    return body.result.data.json.project;
+  }, slug);
+  const sessionId = `verify-ui-share-${Date.now().toString(36)}`;
+  await page.evaluate(({ projectId, value }) => sessionStorage.setItem(`playseed:opc-session:${projectId}`, value), { projectId: project.id, value: sessionId });
+  await page.goto(`${base}/opc/${slug}`, { waitUntil: "networkidle" });
+  await page.getByRole("heading", { name: project.title, exact: true }).waitFor();
+  const sharedResponse = page.waitForResponse(response => response.url().includes("opc.track") && response.status() === 200 && Boolean(response.request().postData()?.includes('"share"')));
+  await page.getByRole("button", { name: "分享 OPC 项目", exact: true }).click();
+  await sharedResponse;
+  await page.getByText("项目链接已复制", { exact: true }).waitFor();
+  const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
+  assert(copiedUrl.endsWith(`/opc/${slug}?from=share`), `wrong copied share URL: ${copiedUrl}`);
+  await page.screenshot({ path: "/mnt/agents/output/app/verifier/runs/v3-opc-share-copy.png", fullPage: true });
+
+  await page.goto(`${base}/studio/opc`, { waitUntil: "networkidle" });
+  const projectTab = page.locator("button").filter({ hasText: project.title }).first();
+  if (await projectTab.count()) await projectTab.click();
+  await page.getByRole("heading", { name: project.title, exact: true }).waitFor();
+  const metrics = page.locator("aside section").filter({ hasText: "真实行为回读" });
+  await metrics.getByText("主动分享", { exact: true }).waitFor();
+  const metricText = await metrics.innerText();
+  const shareTotal = Number(metricText.match(/主动分享\s*(\d+)/)?.[1] ?? 0);
+  assert(shareTotal >= 1, `creator share total missing: ${metricText.slice(0, 500)}`);
+  const recent = page.locator("aside section").filter({ hasText: "最近事件" });
+  const recentText = await recent.innerText();
+  assert(recentText.includes("主动分享"), `creator recent share event missing: ${recentText}`);
+  assert(metricText.includes("不等同于项目订单、成交或收入"), "behavior-only disclosure missing");
+  await page.screenshot({ path: "/mnt/agents/output/app/verifier/runs/v3-opc-share-studio.png", fullPage: true });
+  assert(errors.length === 0, `browser errors: ${errors.join(" | ")}`);
+  assert(failedResponses.length === 0, `failed responses: ${failedResponses.join(" | ")}`);
+  return { projectId: project.id, sessionId, copiedUrl, shareTotal, recentShareVisible: true, externalPublishClaimed: false, consoleErrors: errors, failedResponses, allPassed: true };
+}

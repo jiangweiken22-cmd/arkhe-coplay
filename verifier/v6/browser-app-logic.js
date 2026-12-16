@@ -1,0 +1,101 @@
+async page => {
+  const root = "file:///mnt/agents/output/app/db/seed-content/apps/";
+  const screenshotRoot = "/mnt/agents/output/app/verifier/runs/";
+  const errors = [];
+  const failedRequests = [];
+  const results = {};
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push(`${request.failure()?.errorText} ${request.url()}`));
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    window.__arkheEvents = [];
+    window.addEventListener("message", event => {
+      if (event.source === window && event.data?.type?.startsWith("playseed:")) window.__arkheEvents.push(event.data);
+    });
+  });
+
+  await page.goto(`${root}small-steps.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#goal").fill("整理周末分享提纲");
+  await page.locator('[data-minutes="15"]').click();
+  await page.locator("#generate").click();
+  assert(await page.locator(".step").count() === 3, "15-minute checklist should contain three initial actions");
+  await page.locator(".step-input").first().fill("确认听众最需要带走的一个结论");
+  await page.locator("#add").click();
+  await page.locator(".step-input").last().fill("核对分享文件与链接");
+  await page.getByRole("button", { name: "删除第 4 步" }).click();
+  await page.locator("#add").click();
+  await page.locator(".step-input").last().fill("核对分享文件与链接");
+  const checkCount = await page.locator(".check").count();
+  for (let index = 0; index < checkCount; index++) await page.locator(".check").nth(index).click();
+  assert(await page.locator("#finish").isEnabled(), "finish should unlock after every real item is checked");
+  await page.locator("#finish").click();
+  await page.locator("#complete.show").waitFor();
+  await page.waitForFunction(() => window.__arkheEvents.filter(event => event.type === "playseed:complete").length === 1);
+  const smallComplete = await page.evaluate(() => window.__arkheEvents.filter(event => event.type === "playseed:complete").length);
+  assert(smallComplete === 1, "checklist did not emit exactly one real completion");
+  await page.screenshot({ path: `${screenshotRoot}v6-offline-small-steps-complete-375.png`, fullPage: true });
+  await page.locator("#again").click();
+  assert(await page.locator("#goal").inputValue() === "", "checklist replay should reset for another real goal");
+  await page.waitForFunction(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  const smallReplay = await page.evaluate(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  assert(smallReplay, "checklist replay event missing");
+  results.smallSteps = { edited: true, added: true, deleted: true, checked: 4, complete: true, replay: true };
+
+  await page.goto(`${root}palette-lab.html`, { waitUntil: "domcontentloaded" });
+  const ratioValues = await page.locator(".ratio strong").allTextContents();
+  const expected = await page.evaluate(() => {
+    const rgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+    const luminance = hex => rgb(hex).map(value => { value /= 255; return value <= .04045 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4); }).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    const ratio = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    return [ratio("#17211D", "#F4F1E8"), ratio("#EE9833", "#F4F1E8"), ratio("#17211D", "#EE9833")].map(value => `${value.toFixed(2)}:1`);
+  });
+  assert(JSON.stringify(ratioValues) === JSON.stringify(expected), `WCAG mismatch: ${ratioValues} != ${expected}`);
+  const beforeSwap = ratioValues[0];
+  await page.locator("#swap").click();
+  assert((await page.locator(".ratio strong").allTextContents())[0] === beforeSwap, "swapping text/background must preserve contrast");
+  await page.locator("#hex-text").fill("#000000");
+  await page.locator("#hex-text").press("Tab");
+  await page.locator("#hex-background").fill("#FFFFFF");
+  await page.locator("#hex-background").press("Tab");
+  assert((await page.locator(".ratio strong").allTextContents())[0] === "21.00:1", "black on white should calculate 21.00:1");
+  await page.locator("#export").click();
+  await page.locator("#output.show").waitFor();
+  const exported = await page.locator("#svg-output").inputValue();
+  assert(exported.includes("<svg") && exported.includes("#000000") && exported.includes("#FFFFFF") && exported.includes("21.00:1"), "exported SVG does not contain real current values");
+  assert((await page.locator("#css-output").inputValue()).includes("--color-text: #000000"), "exported CSS does not contain current text color");
+  await page.waitForFunction(() => window.__arkheEvents.some(event => event.type === "playseed:complete"));
+  await page.screenshot({ path: `${screenshotRoot}v6-offline-palette-export-375.png`, fullPage: true });
+  await page.locator("#again").click();
+  await page.waitForFunction(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  const paletteReplay = await page.evaluate(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  const paletteComplete = await page.evaluate(() => window.__arkheEvents.some(event => event.type === "playseed:complete"));
+  assert(paletteReplay && paletteComplete, "palette completion/replay events missing");
+  results.paletteLab = { ratios: expected, blackOnWhite: "21.00:1", realSvg: true, realCss: true, complete: paletteComplete, replay: paletteReplay };
+
+  await page.goto(`${root}breathing-space.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#start").click();
+  await page.waitForTimeout(1400);
+  await page.locator("#pause").click();
+  const pausedAt = await page.locator("#countdown").textContent();
+  await page.waitForTimeout(1300);
+  assert(await page.locator("#countdown").textContent() === pausedAt, "breathing countdown advanced while paused");
+  await page.locator("#pause").click();
+  await page.locator("#complete.show").waitFor({ timeout: 45000 });
+  await page.waitForFunction(() => window.__arkheEvents.filter(event => event.type === "playseed:complete").length === 1);
+  const breathingComplete = await page.evaluate(() => window.__arkheEvents.filter(event => event.type === "playseed:complete").length);
+  assert(breathingComplete === 1, "breathing should complete only after three real rounds");
+  await page.screenshot({ path: `${screenshotRoot}v6-offline-breathing-complete-375.png`, fullPage: true });
+  await page.locator("#start").click();
+  await page.waitForTimeout(150);
+  assert(await page.locator("#start").isDisabled(), "breathing replay should start a new real timed round");
+  await page.waitForFunction(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  const breathingReplay = await page.evaluate(() => window.__arkheEvents.some(event => event.type === "playseed:replay"));
+  assert(breathingReplay, "breathing replay event missing");
+  results.breathingSpace = { pauseHeld: true, realRounds: 3, complete: true, replay: breathingReplay };
+
+  assert(errors.length === 0, `application console errors: ${errors.join(" | ")}`);
+  assert(failedRequests.length === 0, `application failed requests: ${failedRequests.join(" | ")}`);
+  return { results, errors, failedRequests, allPassed: true };
+}
