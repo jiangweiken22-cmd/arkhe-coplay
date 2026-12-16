@@ -4,9 +4,14 @@ function randomId() {
 }
 
 export function playSessionId(gameId: number) {
-  const key = `playseed:session:${gameId}`;
+  const key = `arkhe:session:${gameId}`;
   const existing = sessionStorage.getItem(key);
   if (existing) return existing;
+  const legacy = sessionStorage.getItem(`playseed:session:${gameId}`);
+  if (legacy) {
+    sessionStorage.setItem(key, legacy);
+    return legacy;
+  }
   const value = randomId();
   sessionStorage.setItem(key, value);
   return value;
@@ -14,7 +19,7 @@ export function playSessionId(gameId: number) {
 
 export function sourceFromLocation() {
   const params = new URLSearchParams(window.location.search);
-  const allowed = ["direct", "douyin", "bilibili", "xiaohongshu", "search", "share"];
+  const allowed = ["direct", "douyin", "bilibili", "xiaohongshu", "search", "share", "coplay_clip"];
   const value = params.get("from")?.toLowerCase();
   return allowed.includes(value ?? "") ? value! : "direct";
 }
