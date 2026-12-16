@@ -96,10 +96,10 @@ export function LocalAuthPanel({
       {devEnabled && devAccounts.length > 0 && (
         <section aria-label="开发态一键体验登录" className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="mono text-[10px] uppercase tracking-[.14em] text-[#ee9833]">
+            <p className="mono text-[10px] font-semibold uppercase tracking-[.14em] text-[#A84910]">
               DEV QUICK ACCESS / 三角色一键体验登录
             </p>
-            <span className="mono text-[10px] text-neutral-500">LOCAL SESSION</span>
+            <span className="mono text-[10px] text-[#6E6F76]">LOCAL SESSION</span>
           </div>
           <div className="grid gap-2.5">
             {devAccounts.map((acct) => {
@@ -120,20 +120,20 @@ export function LocalAuthPanel({
                     quickLoginMutation.mutate({ role: roleKey });
                   }}
                   className={cn(
-                    "group flex w-full items-start justify-between gap-3 border p-3.5 text-left transition-colors",
+                    "group flex w-full items-start justify-between gap-3 rounded-[10px] border p-3.5 text-left transition-colors",
                     isCurrent
-                      ? "border-[#ee9833] bg-[#1b150d]"
-                      : "border-[#303030] bg-[#111] hover:border-[#ee9833]/70 hover:bg-[#161616]",
+                      ? "border-[#D96B27] bg-[#FBE9DC]/65"
+                      : "border-[#E3DDD3] bg-[#FAF7F2] hover:border-[#D96B27]/60 hover:bg-[#FFFFFF]",
                     busy && "opacity-70",
                   )}
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span
                       className={cn(
-                        "mt-0.5 grid size-8 shrink-0 place-items-center border",
+                        "mt-0.5 grid size-8 shrink-0 place-items-center rounded-[8px] border",
                         isCurrent
-                          ? "border-[#ee9833] bg-[#ee9833] text-black"
-                          : "border-[#333] bg-[#1a1a1a] text-[#ee9833]",
+                          ? "border-[#D96B27] bg-[#D96B27] text-white"
+                          : "border-[#E3DDD3] bg-[#FFFFFF] text-[#D96B27]",
                       )}
                     >
                       {isPendingThis ? (
@@ -144,28 +144,28 @@ export function LocalAuthPanel({
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-neutral-100">
+                        <span className="text-sm font-semibold text-[#16161A]">
                           {meta.label}
                         </span>
-                        <span className="mono border border-[#333] bg-[#0a0a0a] px-1.5 py-0.5 text-[9px] text-[#ee9833]">
+                        <span className="mono rounded-[6px] border border-[#E3DDD3] bg-[#FFFFFF] px-1.5 py-0.5 text-[9px] font-medium text-[#A84910]">
                           {meta.badge}
                         </span>
                         {isCurrent && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[#ee9833]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F8A5B]">
                             <Check className="size-3" />
                             当前登录
                           </span>
                         )}
                       </div>
-                      <p className="mono mt-0.5 truncate text-[11px] text-neutral-400">
+                      <p className="mono mt-0.5 truncate text-[11px] text-[#55565E]">
                         {acct.email}
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-500">
+                      <p className="mt-1 text-xs leading-5 text-[#6E6F76]">
                         {acct.description}
                       </p>
                     </div>
                   </div>
-                  <span className="mono shrink-0 self-center border border-[#333] px-2.5 py-1 text-[10px] text-neutral-300 group-hover:border-[#ee9833] group-hover:text-[#ee9833]">
+                  <span className="mono shrink-0 self-center rounded-[6px] border border-[#E3DDD3] bg-[#FFFFFF] px-2.5 py-1 text-[10px] font-medium text-[#55565E] group-hover:border-[#D96B27] group-hover:text-[#A84910]">
                     {isCurrent ? "重登" : "一键进入"}
                   </span>
                 </button>
@@ -175,17 +175,17 @@ export function LocalAuthPanel({
         </section>
       )}
 
-      <div className="border-t border-[#262626] pt-5">
-        <div className="mb-4 grid grid-cols-2 border border-[#303030] bg-[#0d0d0d] p-1">
+      <div className="border-t border-[#E3DDD3] pt-5">
+        <div className="mb-4 grid grid-cols-2 rounded-[10px] border border-[#E3DDD3] bg-[#F2EDE4] p-1">
           <button
             type="button"
             data-testid="auth-tab-login"
             onClick={() => setMode("login")}
             className={cn(
-              "flex h-9 items-center justify-center gap-1.5 text-xs font-semibold transition-colors",
+              "flex h-9 items-center justify-center gap-1.5 rounded-[7px] text-xs font-semibold transition-colors",
               mode === "login"
-                ? "bg-[#ee9833] text-black"
-                : "text-neutral-400 hover:text-white",
+                ? "bg-[#FFFFFF] text-[#16161A] shadow-xs"
+                : "text-[#55565E] hover:text-[#16161A]",
             )}
           >
             <KeyRound className="size-3.5" />
@@ -196,10 +196,10 @@ export function LocalAuthPanel({
             data-testid="auth-tab-register"
             onClick={() => setMode("register")}
             className={cn(
-              "flex h-9 items-center justify-center gap-1.5 text-xs font-semibold transition-colors",
+              "flex h-9 items-center justify-center gap-1.5 rounded-[7px] text-xs font-semibold transition-colors",
               mode === "register"
-                ? "bg-[#ee9833] text-black"
-                : "text-neutral-400 hover:text-white",
+                ? "bg-[#FFFFFF] text-[#16161A] shadow-xs"
+                : "text-[#55565E] hover:text-[#16161A]",
             )}
           >
             <UserPlus className="size-3.5" />
@@ -210,7 +210,7 @@ export function LocalAuthPanel({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "register" && (
             <div className="space-y-1.5">
-              <Label htmlFor="local-auth-name" className="text-xs text-neutral-300">
+              <Label htmlFor="local-auth-name" className="text-xs text-[#55565E]">
                 昵称
               </Label>
               <Input
@@ -219,7 +219,7 @@ export function LocalAuthPanel({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="例如：阿珂 / 独立开发者"
-                className="rounded-none border-[#333] bg-[#0a0a0a]"
+                className="rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF] text-[#16161A]"
                 required
                 maxLength={80}
               />
@@ -227,7 +227,7 @@ export function LocalAuthPanel({
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="local-auth-email" className="text-xs text-neutral-300">
+            <Label htmlFor="local-auth-email" className="text-xs text-[#55565E]">
               邮箱地址
             </Label>
             <Input
@@ -238,14 +238,14 @@ export function LocalAuthPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@arkhe.local"
-              className="rounded-none border-[#333] bg-[#0a0a0a]"
+              className="rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF] text-[#16161A]"
               required
               maxLength={180}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="local-auth-password" className="text-xs text-neutral-300">
+            <Label htmlFor="local-auth-password" className="text-xs text-[#55565E]">
               登录密码{mode === "register" ? "（至少 6 位）" : ""}
             </Label>
             <Input
@@ -256,7 +256,7 @@ export function LocalAuthPanel({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="请输入密码"
-              className="rounded-none border-[#333] bg-[#0a0a0a]"
+              className="rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF] text-[#16161A]"
               required
               minLength={mode === "register" ? 6 : 1}
               maxLength={128}
@@ -267,7 +267,7 @@ export function LocalAuthPanel({
             type="submit"
             data-testid="auth-submit-button"
             disabled={busy}
-            className="mt-2 h-11 w-full rounded-none bg-[#ee9833] font-semibold text-black hover:bg-[#f3ac55]"
+            className="mt-2 h-11 w-full rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B]"
           >
             {(loginMutation.isPending || registerMutation.isPending) && (
               <LoaderCircle className="size-4 animate-spin" />
