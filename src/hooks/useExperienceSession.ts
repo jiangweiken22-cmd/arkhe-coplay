@@ -28,8 +28,12 @@ export function useExperienceSession(game: CatalogGame, active = true) {
     setPaywallDismissed(false);
   }
 
-  const accessQuery = useCoplayAccess(game.id, game.creatorName, active || launched);
-  const access = accessQuery.access ?? buildFallbackAccess(game.id, game.creatorName);
+  const gameId = game.id;
+  const sessionId = playSessionId(gameId);
+  const isApplication = game.contentKind === "application";
+
+  const accessQuery = useCoplayAccess(gameId, game.creatorName, active || launched, sessionId);
+  const access = accessQuery.access ?? buildFallbackAccess(gameId, game.creatorName);
   const freeTrialSeconds = access.freeTrialSeconds ?? 30;
   const trialBlocked = launched && !access.unlocked && elapsed >= freeTrialSeconds;
   const trialRemainingSeconds = access.unlocked ? 0 : Math.max(0, freeTrialSeconds - elapsed);
@@ -47,9 +51,6 @@ export function useExperienceSession(game: CatalogGame, active = true) {
   const sendEvent = event.mutateAsync;
   const heartbeat = trpc.tracking.heartbeat.useMutation();
   const sendHeartbeat = heartbeat.mutate;
-  const gameId = game.id;
-  const sessionId = playSessionId(gameId);
-  const isApplication = game.contentKind === "application";
 
   useEffect(() => {
     elapsedRef.current = elapsed;

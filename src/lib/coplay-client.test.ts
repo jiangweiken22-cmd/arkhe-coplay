@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildFallbackAccess,
   computeSplitAmounts,
+  fetchCoplayAccess,
   formatBps,
   formatCents,
   unlockReasonLabel,
@@ -57,5 +58,35 @@ describe("coplay-client 10000 bps largest-remainder revenue split", () => {
     expect(fallback.singleUnlockPriceCents).toBe(300);
     expect(fallback.passMonthlyPriceCents).toBe(2900);
     expect(computeSplitAmounts(0, fallback.splitPreview).map((r) => r.amountCents)).toEqual([0, 0]);
+  });
+});
+
+describe("coplay-client fetchCoplayAccess sessionId forwarding", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("omits query string when sessionId is absent and encodes sessionId when provided", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(JSON.stringify(buildFallbackAccess(7, "主创")), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+
+    await fetchCoplayAccess(7);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      "/api/coplay/access/7",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+
+    await fetchCoplayAccess(7, "sess_abc-123");
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      "/api/coplay/access/7?sessionId=sess_abc-123",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
   });
 });

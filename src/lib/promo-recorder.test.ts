@@ -3,6 +3,7 @@ import {
   OUTRO_DURATION_SECONDS,
   PROMO_HEIGHT,
   PROMO_WIDTH,
+  createIframeFrameBridge,
   drawPromoFrame,
   generateSocialCopyPack,
   selectSupportedRecorderMimeType,
@@ -118,5 +119,102 @@ describe("promo-recorder 9:16 frame & outro compositor", () => {
     expect(fillTexts.some((t) => t.includes("CO-BRANDED OUTRO"))).toBe(true);
     expect(fillTexts.some((t) => t.includes("ArkheCoplay｜扫码/搜同款刷到即玩"))).toBe(true);
     expect(fillTexts.some((t) => t.includes("#star-beacon"))).toBe(true);
+  });
+});
+
+describe("promo-recorder cross-sandbox arkhe:frame bridge", () => {
+  it("requests frames via postMessage, decodes into reused HTMLImageElement, and cleans up on dispose", () => {
+    const posted: unknown[] = [];
+    const mockIframeWin = {
+      postMessage: vi.fn((payload: unknown) => {
+        posted.push(payload);
+      }),
+    } as unknown as Window;
+    const mockIframe = { contentWindow: mockIframeWin } as unknown as HTMLIFrameElement;
+
+    const listeners = new Set<EventListenerOrEventListenerObject>();
+    const mockHostWindow = {
+      addEventListener: vi.fn((type: string, listener: EventListenerOrEventListenerObject) => {
+        if (type === "message") listeners.add(listener);
+      }),
+      removeEventListener: vi.fn((type: string, listener: EventListenerOrEventListenerObject) => {
+        if (type === "message") listeners.delete(listener);
+      }),
+    };
+
+    let currentSrc = "";
+    const fakeImageState = {
+      complete: false,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      onload: null as (() => void) | null,
+      onerror: null as (() => void) | null,
+      get src() {
+        return currentSrc;
+      },
+      set src(val: string) {
+        currentSrc = val;
+        fakeImageState.complete = true;
+        fakeImageState.naturalWidth = 480;
+        fakeImageState.naturalHeight = 854;
+        fakeImageState.onload?.();
+      },
+    };
+    const fakeImage = fakeImageState as unknown as HTMLImageElement;
+
+    const bridge = createIframeFrameBridge(mockIframe, {
+      intervalMs: 90,
+      targetWindow: mockHostWindow as unknown as Pick<Window, "addEventListener" | "removeEventListener">,
+      createImage: () => fakeImage,
+    });
+    expect(bridge).not.toBeNull();
+    expect(listeners.size).toBe(1);
+
+    // First poll triggers capture request #1, no decoded frame yet
+    expect(bridge!.pollFrame(100)).toBeNull();
+    expect(posted).toEqual([{ type: "arkhe:capture-frame", requestId: 1 }]);
+    expect(bridge!.hasLiveFrame()).toBe(false);
+
+    // Polling while in-flight before stale timeout does not spam postMessage
+    expect(bridge!.pollFrame(150)).toBeNull();
+    expect(posted).toHaveLength(1);
+
+    const dispatchHostMessage = (source: unknown, data: unknown) => {
+      for (const fn of listeners) {
+        if (typeof fn === "function") fn({ source, data } as MessageEvent);
+      }
+    };
+
+    // Ignore frames from foreign windows
+    dispatchHostMessage({ other: true }, { type: "arkhe:frame", requestId: 1, dataUrl: "data:image/jpeg;base64,BAD" });
+    expect(bridge!.hasLiveFrame()).toBe(false);
+
+    // Accept frame from our sandbox iframe
+    dispatchHostMessage(mockIframeWin, {
+      type: "arkhe:frame",
+      requestId: 1,
+      dataUrl: "data:image/jpeg;base64,LIVEGAMEFRAME",
+    });
+    expect(bridge!.hasLiveFrame()).toBe(true);
+
+    // Poll after 90ms returns the decoded live image and requests frame #2
+    const frame = bridge!.pollFrame(200);
+    expect(frame).toBe(fakeImage);
+    expect(posted).toEqual([
+      { type: "arkhe:capture-frame", requestId: 1 },
+      { type: "arkhe:capture-frame", requestId: 2 },
+    ]);
+
+    // Pure DOM micro-app returning dataUrl: null resets in-flight without breaking
+    dispatchHostMessage(mockIframeWin, { type: "arkhe:frame", requestId: 2, dataUrl: null });
+    expect(bridge!.pollFrame(300)).toBe(fakeImage);
+    expect(posted).toHaveLength(3);
+
+    // Dispose removes window message listener cleanly
+    bridge!.dispose();
+    expect(listeners.size).toBe(0);
+    expect(bridge!.hasLiveFrame()).toBe(false);
+    expect(bridge!.pollFrame(500)).toBeNull();
+    expect(posted).toHaveLength(3);
   });
 });

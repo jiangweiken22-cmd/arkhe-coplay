@@ -440,6 +440,107 @@ export interface RecordPromoClipController {
   stopEarly: () => void;
 }
 
+export interface IframeFrameBridgeOptions {
+  intervalMs?: number;
+  staleTimeoutMs?: number;
+  targetWindow?: Pick<Window, "addEventListener" | "removeEventListener">;
+  createImage?: () => HTMLImageElement;
+}
+
+export interface IframeFrameBridge {
+  pollFrame: (now: number) => HTMLImageElement | null;
+  hasLiveFrame: () => boolean;
+  dispose: () => void;
+}
+
+/**
+ * 跨不透明沙箱 iframe 的实时画面帧捕获桥（通过 postMessage 请求 arkhe:capture-frame / 接收 arkhe:frame）
+ * 解码至复用的 HTMLImageElement，录制结束或提前停止时彻底移除监听，零内存泄漏。
+ */
+export function createIframeFrameBridge(
+  iframe: HTMLIFrameElement | null | undefined,
+  options?: IframeFrameBridgeOptions,
+): IframeFrameBridge | null {
+  const iframeWin = iframe?.contentWindow;
+  if (!iframeWin) return null;
+
+  const hostWindow = options?.targetWindow ?? (typeof window !== "undefined" ? window : null);
+  if (!hostWindow) return null;
+
+  const intervalMs = options?.intervalMs ?? 90;
+  const staleTimeoutMs = options?.staleTimeoutMs ?? 450;
+  const liveBridgeImage = options?.createImage ? options.createImage() : new Image();
+
+  let disposed = false;
+  let hasDecodedFrame = false;
+  let inFlight = false;
+  let lastRequestAt = -Infinity;
+  let requestSeq = 0;
+
+  liveBridgeImage.onload = () => {
+    if (disposed) return;
+    hasDecodedFrame = true;
+    inFlight = false;
+  };
+  liveBridgeImage.onerror = () => {
+    if (disposed) return;
+    inFlight = false;
+  };
+
+  const onMessage = (event: MessageEvent) => {
+    if (disposed) return;
+    if (event.source !== iframeWin) return;
+    const data = event.data as { type?: unknown; requestId?: unknown; dataUrl?: unknown } | null;
+    if (!data || typeof data !== "object" || data.type !== "arkhe:frame") return;
+
+    const dataUrl = typeof data.dataUrl === "string" ? data.dataUrl : null;
+    if (dataUrl && dataUrl.startsWith("data:image/")) {
+      liveBridgeImage.src = dataUrl;
+      if (liveBridgeImage.complete && liveBridgeImage.naturalWidth > 0) {
+        hasDecodedFrame = true;
+        inFlight = false;
+      }
+    } else {
+      inFlight = false;
+    }
+  };
+
+  hostWindow.addEventListener("message", onMessage);
+
+  const pollFrame = (now: number): HTMLImageElement | null => {
+    if (disposed) return null;
+    const stale = inFlight && now - lastRequestAt >= staleTimeoutMs;
+    if ((!inFlight || stale) && now - lastRequestAt >= intervalMs) {
+      requestSeq += 1;
+      inFlight = true;
+      lastRequestAt = now;
+      try {
+        iframeWin.postMessage({ type: "arkhe:capture-frame", requestId: requestSeq }, "*");
+      } catch {
+        inFlight = false;
+      }
+    }
+    if (hasDecodedFrame && liveBridgeImage.complete && liveBridgeImage.naturalWidth > 0) {
+      return liveBridgeImage;
+    }
+    return null;
+  };
+
+  const hasLiveFrame = () =>
+    !disposed && hasDecodedFrame && liveBridgeImage.complete && liveBridgeImage.naturalWidth > 0;
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    inFlight = false;
+    hostWindow.removeEventListener("message", onMessage);
+    liveBridgeImage.onload = null;
+    liveBridgeImage.onerror = null;
+  };
+
+  return { pollFrame, hasLiveFrame, dispose };
+}
+
 /**
  * 启动浏览器原生 9:16 联名录屏（6~15秒），通过 canvas.captureStream(30) + MediaRecorder 输出本地视频 Blob
  */
@@ -459,10 +560,19 @@ export function startPromoClipRecording(params: {
   let stopped = false;
   let mediaRecorder: MediaRecorder | null = null;
   let rafId = 0;
+  let frameBridge: IframeFrameBridge | null = null;
+
+  const cleanupBridge = () => {
+    if (frameBridge) {
+      frameBridge.dispose();
+      frameBridge = null;
+    }
+  };
 
   const stopEarly = () => {
     stopped = true;
     if (rafId) cancelAnimationFrame(rafId);
+    cleanupBridge();
     if (mediaRecorder && mediaRecorder.state === "recording") {
       try {
         mediaRecorder.stop();
@@ -488,71 +598,86 @@ export function startPromoClipRecording(params: {
     const stream = canvas.captureStream(30);
     const chunks: BlobPart[] = [];
 
-    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-    mediaRecorder.ondataavailable = (event) => {
-      if (event.data && event.data.size > 0) chunks.push(event.data);
-    };
+    if (!tryFindIframeCanvas(params.iframe ?? null) && params.iframe?.contentWindow) {
+      frameBridge = createIframeFrameBridge(params.iframe);
+    }
 
-    const completedPromise = new Promise<Blob>((resolve, reject) => {
-      if (!mediaRecorder) return reject(new Error("录屏初始化失败"));
-      mediaRecorder.onstop = () => {
-        const finalType = mimeType || "video/webm";
-        resolve(new Blob(chunks, { type: finalType }));
+    try {
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
       };
-      mediaRecorder.onerror = () => reject(new Error("原生录屏编码发生异常"));
-    });
 
-    const startTime = performance.now();
-    let usedLiveCanvas = false;
-    let finalElapsed = 0;
-    mediaRecorder.start(250);
-
-    const tick = (now: number) => {
-      if (stopped) return;
-      const elapsed = (now - startTime) / 1000;
-      finalElapsed = Math.min(duration, elapsed);
-      const liveCanvas = tryFindIframeCanvas(params.iframe ?? null);
-      if (liveCanvas) usedLiveCanvas = true;
-
-      drawPromoFrame(ctx, {
-        width: canvas.width,
-        height: canvas.height,
-        elapsedSeconds: finalElapsed,
-        totalDurationSeconds: duration,
-        title: params.title,
-        tagline: params.tagline,
-        creatorName: params.creatorName,
-        genre: params.genre,
-        slug: params.slug,
-        contentKind: params.contentKind,
-        sourceCanvas: liveCanvas,
-        coverImage: coverImg,
-        coverWidth: coverImg?.naturalWidth,
-        coverHeight: coverImg?.naturalHeight,
+      const completedPromise = new Promise<Blob>((resolve, reject) => {
+        if (!mediaRecorder) return reject(new Error("录屏初始化失败"));
+        mediaRecorder.onstop = () => {
+          const finalType = mimeType || "video/webm";
+          resolve(new Blob(chunks, { type: finalType }));
+        };
+        mediaRecorder.onerror = () => reject(new Error("原生录屏编码发生异常"));
       });
 
-      params.onProgress?.(finalElapsed, duration);
+      const startTime = performance.now();
+      let usedLiveCanvas = false;
+      let finalElapsed = 0;
+      mediaRecorder.start(250);
 
-      if (elapsed >= duration) {
-        stopEarly();
-        return;
-      }
+      const tick = (now: number) => {
+        if (stopped) return;
+        const elapsed = (now - startTime) / 1000;
+        finalElapsed = Math.min(duration, elapsed);
+        const directCanvas = tryFindIframeCanvas(params.iframe ?? null);
+        let liveSource: CanvasImageSource | null = directCanvas;
+        if (!liveSource) {
+          if (!frameBridge && params.iframe?.contentWindow) {
+            frameBridge = createIframeFrameBridge(params.iframe);
+          }
+          liveSource = frameBridge?.pollFrame(now) ?? null;
+        }
+        if (liveSource) usedLiveCanvas = true;
+
+        drawPromoFrame(ctx, {
+          width: canvas.width,
+          height: canvas.height,
+          elapsedSeconds: finalElapsed,
+          totalDurationSeconds: duration,
+          title: params.title,
+          tagline: params.tagline,
+          creatorName: params.creatorName,
+          genre: params.genre,
+          slug: params.slug,
+          contentKind: params.contentKind,
+          sourceCanvas: liveSource,
+          coverImage: coverImg,
+          coverWidth: coverImg?.naturalWidth,
+          coverHeight: coverImg?.naturalHeight,
+        });
+
+        params.onProgress?.(finalElapsed, duration);
+
+        if (elapsed >= duration) {
+          stopEarly();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+
       rafId = requestAnimationFrame(tick);
-    };
+      const blob = await completedPromise;
+      const url = URL.createObjectURL(blob);
 
-    rafId = requestAnimationFrame(tick);
-    const blob = await completedPromise;
-    stream.getTracks().forEach((track) => track.stop());
-    const url = URL.createObjectURL(blob);
-
-    return {
-      blob,
-      url,
-      mimeType: blob.type || mimeType || "video/webm",
-      extension,
-      durationSeconds: Math.max(1, Math.round(finalElapsed)),
-      usedLiveCanvas,
-    };
+      return {
+        blob,
+        url,
+        mimeType: blob.type || mimeType || "video/webm",
+        extension,
+        durationSeconds: Math.max(1, Math.round(finalElapsed)),
+        usedLiveCanvas,
+      };
+    } finally {
+      cleanupBridge();
+      stream.getTracks().forEach((track) => track.stop());
+    }
   })();
 
   return { promise, stopEarly };

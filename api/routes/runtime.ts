@@ -8,8 +8,157 @@ import { mimeForPath } from "../services/assets";
 
 export const runtimeRoutes = new Hono();
 
-const SANDBOX_DOCUMENT_CSP =
-  "sandbox allow-scripts allow-pointer-lock allow-forms allow-modals; default-src 'self' https: data: blob:; script-src 'self' https: 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; font-src 'self' https: data:; worker-src 'self' blob:; frame-src 'self' https:";
+export function buildSandboxDocumentCsp(requestUrl: string): string {
+  let reqOrigin = "";
+  try {
+    const parsed = new URL(requestUrl);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      reqOrigin = parsed.origin;
+    }
+  } catch {
+    reqOrigin = "";
+  }
+  const originToken = reqOrigin ? ` ${reqOrigin}` : "";
+  return [
+    "sandbox allow-scripts allow-pointer-lock allow-forms allow-modals",
+    `default-src 'self'${originToken} http: https: data: blob:`,
+    `script-src 'self'${originToken} http: https: 'unsafe-inline' 'unsafe-eval' blob:`,
+    `style-src 'self'${originToken} http: https: 'unsafe-inline'`,
+    `img-src 'self'${originToken} http: https: data: blob:`,
+    `media-src 'self'${originToken} http: https: data: blob:`,
+    `connect-src 'self'${originToken} http: https: ws: wss:`,
+    `font-src 'self'${originToken} http: https: data:`,
+    `worker-src 'self'${originToken} http: https: blob:`,
+    `frame-src 'self'${originToken} http: https:`,
+  ].join("; ");
+}
+
+const ARKHE_RUNTIME_BRIDGE_SCRIPT = `<script data-arkhe-runtime-bridge>
+(function () {
+  if (window.__arkheRuntimeBridgeInstalled) return;
+  window.__arkheRuntimeBridgeInstalled = true;
+
+  var KEY_MAP = {
+    up: { key: "ArrowUp", code: "ArrowUp", keyCode: 38 },
+    down: { key: "ArrowDown", code: "ArrowDown", keyCode: 40 },
+    left: { key: "ArrowLeft", code: "ArrowLeft", keyCode: 37 },
+    right: { key: "ArrowRight", code: "ArrowRight", keyCode: 39 },
+    action: { key: " ", code: "Space", keyCode: 32 },
+    secondary: { key: "Enter", code: "Enter", keyCode: 13 },
+    pause: { key: "Escape", code: "Escape", keyCode: 27 }
+  };
+
+  function postToParent(payload) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, "*");
+      }
+    } catch (_) {}
+  }
+
+  function notifyReady() {
+    postToParent({ type: "arkhe:ready" });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", notifyReady, { once: true });
+  } else {
+    notifyReady();
+  }
+
+  function createSyntheticKeyEvent(eventType, mapped) {
+    var ev = new KeyboardEvent(eventType, {
+      key: mapped.key,
+      code: mapped.code,
+      keyCode: mapped.keyCode,
+      which: mapped.keyCode,
+      bubbles: true,
+      cancelable: true
+    });
+    try {
+      Object.defineProperty(ev, "keyCode", {
+        configurable: true,
+        get: function () { return mapped.keyCode; }
+      });
+      Object.defineProperty(ev, "which", {
+        configurable: true,
+        get: function () { return mapped.keyCode; }
+      });
+    } catch (_) {}
+    return ev;
+  }
+
+  function dispatchVirtualInput(action, pressed) {
+    var mapped = KEY_MAP[action];
+    if (!mapped) return;
+    var eventType = pressed ? "keydown" : "keyup";
+    var ev = createSyntheticKeyEvent(eventType, mapped);
+    var active = document.activeElement;
+    if (
+      active &&
+      active !== document &&
+      active !== window &&
+      typeof active.dispatchEvent === "function" &&
+      (!document.contains || document.contains(active))
+    ) {
+      active.dispatchEvent(ev);
+      return;
+    }
+    if (document && typeof document.dispatchEvent === "function") {
+      document.dispatchEvent(ev);
+      return;
+    }
+    window.dispatchEvent(ev);
+  }
+
+  function captureLargestCanvasFrame(requestId) {
+    var canvases = document.querySelectorAll("canvas");
+    var best = null;
+    var bestArea = 0;
+    for (var i = 0; i < canvases.length; i += 1) {
+      var c = canvases[i];
+      if (c && c.width > 0 && c.height > 0) {
+        var area = c.width * c.height;
+        if (area > bestArea) {
+          best = c;
+          bestArea = area;
+        }
+      }
+    }
+    var dataUrl = null;
+    if (best) {
+      try {
+        dataUrl = best.toDataURL("image/jpeg", 0.72);
+      } catch (_) {
+        dataUrl = null;
+      }
+    }
+    postToParent({ type: "arkhe:frame", requestId: requestId, dataUrl: dataUrl });
+  }
+
+  window.addEventListener("message", function (event) {
+    var data = event && event.data;
+    if (!data || typeof data !== "object") return;
+    if (data.type === "arkhe-input") {
+      dispatchVirtualInput(data.action, Boolean(data.pressed));
+    } else if (data.type === "arkhe:capture-frame") {
+      captureLargestCanvasFrame(data.requestId);
+    }
+  });
+})();
+</script>`;
+
+export function injectArkheRuntimeBridge(html: string): string {
+  if (html.includes("data-arkhe-runtime-bridge")) {
+    return html;
+  }
+  const closeBodyMatches = [...html.matchAll(/<\/body>/gi)];
+  const lastMatch = closeBodyMatches[closeBodyMatches.length - 1];
+  if (lastMatch && typeof lastMatch.index === "number") {
+    return `${html.slice(0, lastMatch.index)}${ARKHE_RUNTIME_BRIDGE_SCRIPT}\n${html.slice(lastMatch.index)}`;
+  }
+  return `${html}\n${ARKHE_RUNTIME_BRIDGE_SCRIPT}`;
+}
 
 export function runtimeRequestedPath(fullPath: string, versionId: string, entryFile: string) {
   const base = `/api/runtime/${versionId}`;
@@ -90,11 +239,11 @@ async function serveRuntime(c: Context) {
   );
 
   if (/\.(html?|svg|xml)$/i.test(requested)) {
-    c.header("Content-Security-Policy", SANDBOX_DOCUMENT_CSP);
+    c.header("Content-Security-Policy", buildSandboxDocumentCsp(c.req.url));
   }
 
   if (/\.html?$/i.test(requested)) {
-    const html = Buffer.from(bytes).toString("utf8");
+    const html = injectArkheRuntimeBridge(Buffer.from(bytes).toString("utf8"));
     c.header("Content-Type", "text/html; charset=utf-8");
     c.header("Cache-Control", isPublished ? "no-store" : "private, no-store");
     if (!isPublished) c.header("Vary", "Cookie");

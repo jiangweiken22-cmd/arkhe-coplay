@@ -481,8 +481,14 @@ async function coplayRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return parsed as T;
 }
 
-export async function fetchCoplayAccess(gameId: number): Promise<CoplayAccessResponse> {
-  return coplayRequest<CoplayAccessResponse>(`/api/coplay/access/${gameId}`, { method: "GET" });
+export async function fetchCoplayAccess(
+  gameId: number,
+  sessionId?: string,
+): Promise<CoplayAccessResponse> {
+  const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : "";
+  return coplayRequest<CoplayAccessResponse>(`/api/coplay/access/${gameId}${qs}`, {
+    method: "GET",
+  });
 }
 
 export async function fetchCoplayHub(gameId?: number): Promise<CoplayHubResponse> {
@@ -550,15 +556,20 @@ export async function postContestEntry(payload: ContestEntryRequest): Promise<Co
 
 /* =========================== React Query Hooks =========================== */
 
-export function useCoplayAccess(gameId: number | undefined, creatorName?: string, enabled = true) {
+export function useCoplayAccess(
+  gameId: number | undefined,
+  creatorName?: string,
+  enabled = true,
+  sessionId?: string,
+) {
   const query = useQuery({
-    queryKey: ["coplay", "access", gameId],
+    queryKey: ["coplay", "access", gameId, sessionId ?? null],
     enabled: enabled && typeof gameId === "number" && gameId > 0,
     retry: false,
     staleTime: 15_000,
     queryFn: async () => {
       try {
-        return await fetchCoplayAccess(gameId!);
+        return await fetchCoplayAccess(gameId!, sessionId);
       } catch (error) {
         if (error instanceof CoplayApiError && (error.status === 404 || error.status >= 500)) {
           return buildFallbackAccess(gameId!, creatorName);

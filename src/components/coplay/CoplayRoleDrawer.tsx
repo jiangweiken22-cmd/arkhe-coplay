@@ -67,7 +67,7 @@ export function CoplayRoleDrawer({
   const [tab, setTab] = useState<CoplayRoleTab>(initialTab);
 
   const hubQuery = useCoplayHub(game.id, open);
-  const accessQuery = useCoplayAccess(game.id, game.creatorName, open);
+  const accessQuery = useCoplayAccess(game.id, game.creatorName, open, sessionId);
   const hub = hubQuery.hub;
   const access = accessQuery.access;
 
@@ -146,6 +146,21 @@ export function CoplayRoleDrawer({
       return;
     }
     try {
+      if (sessionId && sessionSeconds > 0) {
+        await fetch("/api/trpc/tracking.heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            json: {
+              gameId: game.id,
+              sessionId,
+              source: "coplay_playtest",
+              durationSeconds: Math.floor(sessionSeconds),
+            },
+          }),
+        }).catch(() => undefined);
+      }
       const res = await submitReport.mutateAsync({
         gameId: game.id,
         sessionId,
