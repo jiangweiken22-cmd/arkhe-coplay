@@ -2,19 +2,39 @@ import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
 import * as jose from "jose";
 import * as cookie from "cookie";
+import type { PublicUser } from "@db/schema";
 import { env } from "../lib/env";
 import { getSessionCookieOptions } from "../lib/cookies";
-import { Session } from "@contracts/constants";
+import { Paths, Session } from "@contracts/constants";
 import { Errors } from "@contracts/errors";
 import { signSessionToken, verifySessionToken } from "./session";
 import { users as kimiUsers } from "./platform";
-import { findUserByUnionId, upsertUser } from "../queries/users";
+import { findUserByUnionId, sanitizeUser, upsertUser } from "../queries/users";
 import type { TokenResponse } from "./types";
+
+let cachedJwksUrl = "";
+let cachedJwks: ReturnType<typeof jose.createRemoteJWKSet> | undefined;
+
+function getJwks() {
+  if (!env.kimiAuthUrl) {
+    throw new Error("KIMI_AUTH_URL is not configured");
+  }
+  if (!cachedJwks || cachedJwksUrl !== env.kimiAuthUrl) {
+    cachedJwksUrl = env.kimiAuthUrl;
+    cachedJwks = jose.createRemoteJWKSet(
+      new URL(`${env.kimiAuthUrl}/api/.well-known/jwks.json`),
+    );
+  }
+  return cachedJwks;
+}
 
 async function exchangeAuthCode(
   code: string,
   redirectUri: string,
 ): Promise<TokenResponse> {
+  if (!env.kimiAuthUrl) {
+    throw new Error("KIMI_AUTH_URL is not configured");
+  }
   const body = new URLSearchParams({
     grant_type: "authorization_code",
     code,
@@ -37,14 +57,10 @@ async function exchangeAuthCode(
   return resp.json() as Promise<TokenResponse>;
 }
 
-const jwks = jose.createRemoteJWKSet(
-  new URL(`${env.kimiAuthUrl}/api/.well-known/jwks.json`),
-);
-
 async function verifyAccessToken(
   accessToken: string,
 ): Promise<{ userId: string; clientId: string }> {
-  const { payload } = await jose.jwtVerify(accessToken, jwks);
+  const { payload } = await jose.jwtVerify(accessToken, getJwks());
   const userId = payload.user_id as string;
   const clientId = payload.client_id as string;
   if (!userId) {
@@ -53,11 +69,10 @@ async function verifyAccessToken(
   return { userId, clientId };
 }
 
-export async function authenticateRequest(headers: Headers) {
+export async function authenticateRequest(headers: Headers): Promise<PublicUser> {
   const cookies = cookie.parse(headers.get("cookie") || "");
   const token = cookies[Session.cookieName];
   if (!token) {
-    console.warn("[auth] No session cookie found in request.");
     throw Errors.forbidden("Invalid authentication token.");
   }
   const claim = await verifySessionToken(token);
@@ -68,11 +83,15 @@ export async function authenticateRequest(headers: Headers) {
   if (!user) {
     throw Errors.forbidden("User not found. Please re-login.");
   }
-  return user;
+  return sanitizeUser(user);
 }
 
 export function createOAuthCallbackHandler() {
   return async (c: Context) => {
+    if (!env.kimiAuthUrl) {
+      return c.redirect(Paths.login, 302);
+    }
+
     const code = c.req.query("code");
     const state = c.req.query("state");
     const error = c.req.query("error");

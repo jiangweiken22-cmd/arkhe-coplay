@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-14T18:56:08.483Z",
+  "generatedAt": "2026-12-16T05:17:03.642Z",
   "games": [
     {
       "slug": "2048",
-      "zipBytes": 601075,
+      "zipBytes": 601077,
       "files": 62,
       "entry": "index.html",
       "commit": "478b6ec346e3787f589e4af751378d06ded4cbbc",
@@ -12,28 +12,8 @@
       "externalRuntimeResources": 0
     },
     {
-      "slug": "hextris",
-      "zipBytes": 1552997,
-      "files": 144,
-      "entry": "index.html",
-      "commit": "3f4847dc8fd7dab3d1c87e6324b9159d92fbd396",
-      "license": "GPL-3.0-or-later",
-      "sourceIncluded": true,
-      "externalRuntimeResources": 0
-    },
-    {
-      "slug": "clumsy-bird",
-      "zipBytes": 7230463,
-      "files": 94,
-      "entry": "index.html",
-      "commit": "fae3d487d5102af29fb3f78431cbd45e9b83aed3",
-      "license": "GPL-3.0",
-      "sourceIncluded": true,
-      "externalRuntimeResources": 0
-    },
-    {
       "slug": "tower-game",
-      "zipBytes": 3719944,
+      "zipBytes": 3719945,
       "files": 131,
       "entry": "index.html",
       "commit": "c6fa84afe179b661fa71cf7cc8788d0c47ca2875",

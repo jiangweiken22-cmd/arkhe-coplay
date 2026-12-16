@@ -57,9 +57,9 @@ export const adminEconomyRouter = createRouter({
   })).mutation(async ({ ctx, input }) => {
     const [creator] = await getDb().select().from(creatorProfiles).where(eq(creatorProfiles.userId, input.creatorId)).limit(1);
     if (!creator) throw new TRPCError({ code: "NOT_FOUND", message: "创作者档案不存在" });
-    const [{ id }] = await getDb().transaction(async tx => {
-      await tx.update(revenueShareRules).set({ active: false }).where(eq(revenueShareRules.creatorId, input.creatorId));
-      return tx.insert(revenueShareRules).values({ creatorId: input.creatorId, developerBps: input.developerBps, platformBps: 10000 - input.developerBps, active: true, note: input.note, createdBy: ctx.user.id }).$returningId();
+    const [{ id }] = getDb().transaction((tx) => {
+      tx.update(revenueShareRules).set({ active: false }).where(eq(revenueShareRules.creatorId, input.creatorId)).run();
+      return tx.insert(revenueShareRules).values({ creatorId: input.creatorId, developerBps: input.developerBps, platformBps: 10000 - input.developerBps, active: true, note: input.note, createdBy: ctx.user.id }).returning({ id: revenueShareRules.id }).all();
     });
     await getDb().insert(notifications).values({ userId: input.creatorId, title: "你的开发者分成规则已更新", content: `新规则：开发者 ${(input.developerBps / 100).toFixed(2)}%，平台 ${(100 - input.developerBps / 100).toFixed(2)}%。${input.note}。只适用于之后登记的分成账单，历史规则快照不变。`, link: "/studio/revenue" });
     await audit(ctx.user.id, "share_rule.updated", id, `${input.creatorId} / ${input.developerBps}`);
@@ -109,7 +109,7 @@ export const adminEconomyRouter = createRouter({
       await db.update(settlementEntries).set(values).where(eq(settlementEntries.id, existing.id));
     } else {
       settlementNo = `ST${Date.now().toString(36).toUpperCase()}${nanoid(5).toUpperCase()}`;
-      const [{ id }] = await db.insert(settlementEntries).values({ ...values, settlementNo, orderId: order.id }).$returningId();
+      const [{ id }] = await db.insert(settlementEntries).values({ ...values, settlementNo, orderId: order.id }).returning({ id: settlementEntries.id });
       settlementId = id;
     }
     await db.insert(notifications).values({ userId: order.creatorId, title: `订单 ${order.orderNo} 的分成账单已登记`, content: `外部净回款 ¥${share.netReceipt}，开发者分成 ¥${share.developerAmount}，平台分成 ¥${share.platformAmount}。当前为待外部付款状态，不代表平台已代收或已打款。`, link: "/studio/revenue" });

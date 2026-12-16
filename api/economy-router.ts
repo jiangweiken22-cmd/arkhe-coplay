@@ -115,7 +115,7 @@ export const economyRouter = createRouter({
       requirement: input.requirement,
       budgetAmount: input.budgetAmount,
       source: input.source,
-    }).$returningId();
+    }).returning({ id: creatorOrders.id });
     await getDb().insert(notifications).values({
       userId: target.creatorId,
       title: `《${target.title}》收到新的服务意向`,

@@ -90,15 +90,15 @@ export const interactionRouter = createRouter({
   })).mutation(async ({ ctx, input }) => {
     const target = await publicTarget(input.targetId);
     if (target.creatorId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "这是你的内容，请在创作者互动后台回复玩家" });
-    const id = await getDb().transaction(async tx => {
-      const [{ id: threadId }] = await tx.insert(interactionThreads).values({
+    const id = getDb().transaction((tx) => {
+      const [{ id: threadId }] = tx.insert(interactionThreads).values({
         creatorId: target.creatorId,
         playerId: ctx.user.id,
         gameId: target.gameId,
         title: input.title,
         lastMessageBy: ctx.user.id,
-      }).$returningId();
-      await tx.insert(interactionMessages).values({ threadId, senderId: ctx.user.id, body: input.body });
+      }).returning({ id: interactionThreads.id }).all();
+      tx.insert(interactionMessages).values({ threadId, senderId: ctx.user.id, body: input.body }).run();
       return threadId;
     });
     await awardPoints({ userId: ctx.user.id, sourceKey: "thread", sourceId: id, note: `发起话题「${input.title}」` });
@@ -116,9 +116,9 @@ export const interactionRouter = createRouter({
   })).mutation(async ({ ctx, input }) => {
     const thread = await participantThread(input.threadId, ctx.user.id);
     const isCreator = thread.creatorId === ctx.user.id;
-    await getDb().transaction(async tx => {
-      await tx.insert(interactionMessages).values({ threadId: thread.id, senderId: ctx.user.id, body: input.body });
-      await tx.update(interactionThreads).set({ status: isCreator ? "answered" : "open", lastMessageAt: new Date(), lastMessageBy: ctx.user.id }).where(eq(interactionThreads.id, thread.id));
+    getDb().transaction((tx) => {
+      tx.insert(interactionMessages).values({ threadId: thread.id, senderId: ctx.user.id, body: input.body }).run();
+      tx.update(interactionThreads).set({ status: isCreator ? "answered" : "open", lastMessageAt: new Date(), lastMessageBy: ctx.user.id, updatedAt: new Date() }).where(eq(interactionThreads.id, thread.id)).run();
     });
     if (isCreator) await awardPoints({ userId: ctx.user.id, sourceKey: "creator_reply", sourceId: thread.id, note: `首次回复玩家话题「${thread.title}」` });
     const recipientId = isCreator ? thread.playerId : thread.creatorId;

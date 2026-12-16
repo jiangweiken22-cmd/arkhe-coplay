@@ -89,7 +89,7 @@ export const adminRouter = createRouter({
     return { ok: true };
   }),
   addMilestone: adminQuery.input(z.object({ briefId: z.number().int().positive(), title: z.string().trim().min(2).max(120), detail: z.string().max(3000).optional(), dueDate: z.date().optional(), sortOrder: z.number().int().min(0).max(999).default(0) })).mutation(async ({ ctx, input }) => {
-    const [{ id }] = await getDb().insert(projectMilestones).values(input).$returningId();
+    const [{ id }] = await getDb().insert(projectMilestones).values(input).returning({ id: projectMilestones.id });
     await audit(ctx.user.id, "milestone.add", "brand_brief", input.briefId, input.title);
     return { id };
   }),

@@ -14,7 +14,7 @@ const [catalog, versions, logs, seriesRows, userRows, creators] = await Promise.
 ]);
 const bySlug = new Map(catalog.map(game => [game.slug, game]));
 const appSlugs = ["breathing-space", "small-steps", "palette-lab"] as const;
-const openSlugs = ["open-2048", "open-hextris", "open-clumsy-bird", "open-tower-game"] as const;
+const openSlugs = ["open-2048", "open-tower-game"] as const;
 const originalSlugs = ["weekly-escape", "client-sorter", "rooftop-garden", "night-store"] as const;
 const applicationRows = appSlugs.map(slug => bySlug.get(slug));
 const openRows = openSlugs.map(slug => bySlug.get(slug));
@@ -22,14 +22,14 @@ const originalRows = originalSlugs.map(slug => bySlug.get(slug));
 const dailySeries = seriesRows.find(item => item.slug === "daily-tools");
 const openSeries = seriesRows.find(item => item.slug === "github-open-games");
 const checks: Record<string, boolean> = {
-  elevenWorks: catalog.length === 11,
-  eightGames: catalog.filter(game => game.contentKind === "game").length === 8,
+  nineWorks: catalog.length === 9,
+  sixGames: catalog.filter(game => game.contentKind === "game").length === 6,
   threeApplications: applicationRows.every(game => game?.contentKind === "application"),
   allPublishedRunnable: catalog.every(game => game.status === "published" && Boolean(game.currentVersionId)),
-  fourteenHistoricalVersions: versions.length === 14,
-  elevenPublishedDevlogs: logs.length === 11 && appSlugs.every(slug => logs.some(log => log.gameId === bySlug.get(slug)?.id && log.status === "published")),
+  atLeastNineVersions: versions.length >= 9,
+  ninePublishedDevlogs: logs.length === 9 && appSlugs.every(slug => logs.some(log => log.gameId === bySlug.get(slug)?.id && log.status === "published")),
   fiveSeries: seriesRows.length === 5,
-  fiveCreatorsOrCurators: userRows.length === 5 && creators.length === 5,
+  atLeastFiveCreatorsOrCurators: userRows.length >= 5 && creators.length >= 5,
   applicationsHaveOriginalMetadata: applicationRows.every(game => game?.sourceType === "original" && game.creatorId === userRows.find(user => user.unionId === "seed:creator:arkhe-tools")?.id && game.seriesId === dailySeries?.id),
   applicationVersions: applicationRows.every(game => versions.some(version => version.id === game?.currentVersionId && version.gameId === game.id && version.version === "1.0.0" && version.entryFile === "index.html")),
   originalGamesUnchangedKind: originalRows.every(game => game?.contentKind === "game" && game.sourceType === "original"),

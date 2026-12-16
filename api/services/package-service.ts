@@ -26,6 +26,20 @@ const SAFE_EXTENSIONS = new Set([
   "xml", "ico", "data", "pck", "pak", "mem", "bundle", "unityweb", "symbols.json",
 ]);
 
+const FORBIDDEN_EXECUTABLE_EXTENSIONS = new Set([
+  "php", "phtml", "phar", "jsp", "jspx", "asp", "aspx",
+  "sh", "bash", "zsh", "csh", "ksh", "bat", "cmd", "ps1",
+  "exe", "dll", "so", "dylib", "msi", "com", "scr", "cgi", "pl", "py", "rb", "jar", "war",
+]);
+
+const ZIP_S_IFMT = 0o170000;
+const ZIP_S_IFLNK = 0o120000;
+
+function isZipSymlink(entry: AdmZip.IZipEntry) {
+  const unixMode = (entry.header.attr >>> 16) & ZIP_S_IFMT;
+  return unixMode === ZIP_S_IFLNK;
+}
+
 function extension(path: string) {
   const name = path.toLowerCase();
   return name.endsWith(".symbols.json") ? "symbols.json" : name.split(".").pop() ?? "";
@@ -53,12 +67,15 @@ export function inspectPackage(bytes: Buffer, fileName: string) {
   const candidates: string[] = [];
   const paths = new Set<string>();
   for (const entry of zipEntries) {
+    if (isZipSymlink(entry)) throw new Error(`运行包禁止包含符号链接：${entry.entryName}`);
     if (entry.isDirectory) continue;
     const path = entry.entryName.replace(/^\.\//, "");
     if (!safePath(path)) throw new Error(`运行包包含不安全路径：${entry.entryName}`);
     if (paths.has(path)) throw new Error(`运行包包含重复路径：${path}`);
     paths.add(path);
-    if (!SAFE_EXTENSIONS.has(extension(path))) throw new Error(`运行包包含不允许的文件：${path}`);
+    const ext = extension(path);
+    if (FORBIDDEN_EXECUTABLE_EXTENSIONS.has(ext)) throw new Error(`运行包包含不允许的可执行文件：${path}`);
+    if (!SAFE_EXTENSIONS.has(ext)) throw new Error(`运行包包含不允许的文件：${path}`);
     const size = entry.header.size;
     const compressed = Math.max(1, entry.header.compressedSize);
     total += size;
@@ -109,7 +126,7 @@ export async function publishPackage(input: {
     manifest,
     sizeBytes: input.bytes.length,
     changelog: input.changelog,
-  }).$returningId();
+  }).returning({ id: gameVersions.id });
   await db.insert(fileAssets).values({
     ownerId: input.ownerId,
     key: original.key,
@@ -117,6 +134,9 @@ export async function publishPackage(input: {
     size: original.size,
     contentType: original.contentType,
     purpose: "package",
+  }).onConflictDoUpdate({
+    target: fileAssets.key,
+    set: { size: original.size, contentType: original.contentType },
   });
   await db.update(games).set({ currentVersionId: id }).where(eq(games.id, input.gameId));
   return { id, entryFile, fileCount: entries.length, size: input.bytes.length, key: original.key };

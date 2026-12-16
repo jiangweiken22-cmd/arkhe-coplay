@@ -75,7 +75,7 @@ export const creatorRouter = createRouter({
   createGame: authedQuery.input(gameInput).mutation(async ({ ctx, input }) => {
     if (input.seriesId) await assertSeriesOwner(input.seriesId, ctx.user.id);
     await ensureProfile(ctx.user);
-    const [{ id }] = await getDb().insert(games).values({ ...input, creatorId: ctx.user.id, slug: slugify(input.title) }).$returningId();
+    const [{ id }] = await getDb().insert(games).values({ ...input, creatorId: ctx.user.id, slug: slugify(input.title) }).returning({ id: games.id });
     return { id };
   }),
   updateGame: authedQuery.input(gameInput.partial({ rightsDeclared: true }).extend({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
@@ -112,7 +112,7 @@ export const creatorRouter = createRouter({
     logline: z.string().trim().min(4).max(240), description: z.string().trim().max(5000).optional(),
   })).mutation(async ({ ctx, input }) => {
     await ensureProfile(ctx.user);
-    const [{ id }] = await getDb().insert(series).values({ ...input, creatorId: ctx.user.id, slug: slugify(input.title) }).$returningId();
+    const [{ id }] = await getDb().insert(series).values({ ...input, creatorId: ctx.user.id, slug: slugify(input.title) }).returning({ id: series.id });
     return { id };
   }),
   updateSeries: authedQuery.input(z.object({
@@ -128,7 +128,7 @@ export const creatorRouter = createRouter({
     gameId: z.number().int().positive(), title: z.string().trim().min(2).max(140), content: z.string().trim().min(10).max(12000), status: z.enum(["draft", "published"]).default("draft"),
   })).mutation(async ({ ctx, input }) => {
     await assertGameOwner(input.gameId, ctx.user.id);
-    const [{ id }] = await getDb().insert(devlogs).values(input).$returningId();
+    const [{ id }] = await getDb().insert(devlogs).values(input).returning({ id: devlogs.id });
     return { id };
   }),
   myDevlogs: authedQuery.query(async ({ ctx }) => {
@@ -164,7 +164,7 @@ export const creatorRouter = createRouter({
       await getDb().update(contentItems).set(values).where(eq(contentItems.id, id));
       return { id };
     }
-    const [{ id: createdId }] = await getDb().insert(contentItems).values({ ...values, creatorId: ctx.user.id }).$returningId();
+    const [{ id: createdId }] = await getDb().insert(contentItems).values({ ...values, creatorId: ctx.user.id }).returning({ id: contentItems.id });
     return { id: createdId };
   }),
   analytics: authedQuery.input(z.object({ gameId: z.number().int().positive().optional(), days: z.number().int().min(7).max(90).default(30) })).query(async ({ ctx, input }) => {

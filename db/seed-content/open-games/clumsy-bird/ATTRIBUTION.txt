@@ -1,9 +1,0 @@
-clumsy-bird
-
-Upstream repository: https://github.com/ellisonleao/clumsy-bird
-Pinned commit: fae3d487d5102af29fb3f78431cbd45e9b83aed3
-Original author(s): Ellison Leão and the Clumsy Bird contributors
-License: GPL-3.0 — see the preserved LICENSE.txt and upstream source
-
-ARKHE COPLAY / Arkhe Coplay 开源精选 is the distribution curator, not the original author.
-The pristine pinned source is preserved under source/. The root runtime contains only the integration changes described in ADAPTATION.txt.

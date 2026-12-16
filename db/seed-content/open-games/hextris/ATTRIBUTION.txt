@@ -1,9 +1,0 @@
-hextris
-
-Upstream repository: https://github.com/Hextris/hextris
-Pinned commit: 3f4847dc8fd7dab3d1c87e6324b9159d92fbd396
-Original author(s): Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang
-License: GPL-3.0-or-later — Copyright (C) 2018 Logan Engstrom
-
-ARKHE COPLAY / Arkhe Coplay 开源精选 is the distribution curator, not the original author.
-The pristine pinned source is preserved under source/. The root runtime contains only the integration changes described in ADAPTATION.txt.

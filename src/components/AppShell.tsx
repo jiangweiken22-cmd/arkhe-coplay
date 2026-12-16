@@ -1,13 +1,17 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import {
-  BarChart3, Bell, Bookmark, BriefcaseBusiness, ChevronRight, Coins, Compass, Gamepad2,
+  BarChart3, Bell, Bookmark, BriefcaseBusiness, Check, ChevronRight, Coins, Compass, Gamepad2,
   HandCoins, LayoutDashboard, Library, LogOut, MessageSquareText, MessagesSquare,
-  PanelsTopLeft, Play, Plus, Settings2, Shapes, UserRound, Video,
+  PanelsTopLeft, Play, Plus, Repeat, Settings2, Shapes, ShieldCheck, Sparkles, UserRound, Video,
 } from "lucide-react";
+import { toast } from "sonner";
+import { trpc } from "@/providers/trpc";
 import { useAuth } from "@/hooks/useAuth";
 import { LOGIN_PATH } from "@/const";
 import { BrandMark } from "@/components/BrandMark";
+import { LoginDialog } from "@/components/LoginDialog";
+import type { DevRoleKey } from "@/components/LocalAuthPanel";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,34 +39,82 @@ const creatorNav = [
   { to: "/studio/collaborations", label: "品牌合作项目", icon: PanelsTopLeft },
 ];
 
+const QUICK_SWITCH_ITEMS: Array<{ key: DevRoleKey; label: string; email: string; icon: typeof UserRound }> = [
+  { key: "player", label: "切换：普通试玩玩家", email: "player@arkhe.local", icon: UserRound },
+  { key: "creator", label: "切换：独立创作者", email: "creator@arkhe.local", icon: Sparkles },
+  { key: "admin", label: "切换：平台管理员", email: "admin@arkhe.local", icon: ShieldCheck },
+];
+
 function UserMenu() {
   const { user, isLoading, logout } = useAuth();
   const navigate = useNavigate();
+  const utils = trpc.useUtils();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const devAccounts = trpc.auth.devAccounts.useQuery(undefined, { staleTime: 60_000 });
+  const quickSwitch = trpc.auth.devQuickLogin.useMutation({
+    onSuccess: async (res) => {
+      await utils.invalidate();
+      toast.success(`已切换身份为：${res.user.name}`);
+    },
+    onError: (err) => toast.error(err.message || "角色切换失败"),
+  });
+
   if (isLoading) return <div className="skeleton size-9 rounded-full" aria-label="正在读取账户" />;
-  if (!user) return <Button size="sm" onClick={() => navigate(LOGIN_PATH)}><UserRound />登录</Button>;
+  if (!user) return <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} />;
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-h-11 items-center gap-2 rounded-full outline-none">
-        <Avatar className="size-9 rounded-[3px] border border-[#333]">
-          <AvatarFallback className="rounded-[3px] bg-[#1c1c1c] text-xs text-[#ee9833]">{(user.name || "A").slice(0, 1)}</AvatarFallback>
-        </Avatar>
-        <span className="hidden max-w-24 truncate text-sm xl:block">{user.name || "创作者"}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 border-[#333] bg-[#111]">
-        <DropdownMenuLabel>
-          <span className="block truncate">{user.name || "Arkhe 用户"}</span>
-          <span className="mono mt-1 block text-[10px] font-normal uppercase text-neutral-500">{user.role === "admin" ? "平台运营" : "创作者 / 玩家"}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => navigate("/library")}><Bookmark />收藏与通知</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate("/interactions")}><MessageSquareText />互动与订单</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate("/rewards")}><Coins />非现金积分</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate("/studio")}><Settings2 />创作者中心</DropdownMenuItem>
-        {user.role === "admin" && <DropdownMenuItem onClick={() => navigate("/ops")}><Gamepad2 />运营中枢</DropdownMenuItem>}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void logout()}><LogOut />退出登录</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex min-h-11 items-center gap-2 rounded-full outline-none">
+          <Avatar className="size-9 rounded-[3px] border border-[#333]">
+            <AvatarFallback className="rounded-[3px] bg-[#1c1c1c] text-xs text-[#ee9833]">{(user.name || "A").slice(0, 1)}</AvatarFallback>
+          </Avatar>
+          <span className="hidden max-w-28 truncate text-sm xl:block">{user.name || "创作者"}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64 border-[#333] bg-[#111]">
+          <DropdownMenuLabel>
+            <span className="block truncate">{user.name || "Arkhe 用户"}</span>
+            {user.email && <span className="mono mt-0.5 block truncate text-[10px] font-normal text-neutral-400">{user.email}</span>}
+            <span className="mono mt-1 block text-[10px] font-normal uppercase text-[#ee9833]">{user.role === "admin" ? "平台管理员 (ADMIN)" : "创作者 / 玩家"}</span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => navigate("/library")}><Bookmark />收藏与通知</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate("/interactions")}><MessageSquareText />互动与订单</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate("/rewards")}><Coins />非现金积分</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate("/studio")}><Settings2 />创作者中心</DropdownMenuItem>
+          {user.role === "admin" && <DropdownMenuItem onClick={() => navigate("/ops")}><Gamepad2 />运营中枢</DropdownMenuItem>}
+          {devAccounts.data?.enabled && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="mono text-[10px] uppercase tracking-wider text-neutral-500">
+                DEV / 一键切换体验角色
+              </DropdownMenuLabel>
+              {QUICK_SWITCH_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = user.email === item.email;
+                return (
+                  <DropdownMenuItem
+                    key={item.key}
+                    disabled={quickSwitch.isPending}
+                    onClick={() => quickSwitch.mutate({ role: item.key })}
+                  >
+                    <Icon className="text-[#ee9833]" />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {active && <Check className="size-3.5 text-[#ee9833]" />}
+                  </DropdownMenuItem>
+                );
+              })}
+              <DropdownMenuItem onClick={() => setLoginOpen(true)}>
+                <Repeat />其他账号登录 / 注册
+              </DropdownMenuItem>
+            </>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => void logout()}><LogOut />退出登录</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} showTrigger={false} />
+    </>
   );
 }
 
@@ -125,9 +177,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 export function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
-  useEffect(() => { if (!isLoading && !user) navigate(LOGIN_PATH, { replace: true }); }, [isLoading, user, navigate]);
+  const location = useLocation();
+  useEffect(() => {
+    if (!isLoading && !user) {
+      const target = `${location.pathname}${location.search}`;
+      navigate(`${LOGIN_PATH}?redirect=${encodeURIComponent(target)}`, { replace: true });
+    }
+  }, [isLoading, user, navigate, location.pathname, location.search]);
   if (isLoading) return <div className="page-wrap"><div className="skeleton h-8 w-48" /><div className="skeleton mt-10 h-72 w-full" /></div>;
   if (!user) return null;
-  if (admin && user.role !== "admin") return <div className="page-wrap"><p className="eyebrow">403 / PERMISSION</p><h1 className="mt-4 text-3xl font-bold">这里仅限平台运营人员</h1><p className="mt-4 text-neutral-400">你的账号没有运营后台权限，创作者功能仍可正常使用。</p><Button asChild className="mt-8"><Link to="/studio">返回创作者中心</Link></Button></div>;
+  if (admin && user.role !== "admin") return <div className="page-wrap"><p className="eyebrow">403 / PERMISSION</p><h1 className="mt-4 text-3xl font-bold">这里仅限平台运营人员</h1><p className="mt-4 text-neutral-400">你的账号没有运营后台权限，可在右上角一键切换为平台管理员体验账号，或返回创作者中心。</p><Button asChild className="mt-8"><Link to="/studio">返回创作者中心</Link></Button></div>;
   return children;
 }

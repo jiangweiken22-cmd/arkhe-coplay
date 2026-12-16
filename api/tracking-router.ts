@@ -29,7 +29,7 @@ export const trackingRouter = createRouter({
     const [game] = await db.select().from(games).where(and(eq(games.id, input.gameId), eq(games.status, "published"))).limit(1);
     if (!game) throw new TRPCError({ code: "NOT_FOUND", message: "作品尚未开放体验" });
     await db.insert(playSessions).values({ id: input.sessionId, gameId: input.gameId, userId: ctx.user?.id, source: input.source })
-      .onDuplicateKeyUpdate({ set: { lastActiveAt: new Date() } });
+      .onConflictDoUpdate({ target: playSessions.id, set: { lastActiveAt: new Date() } });
     if (await hasEvent(input.sessionId, "start")) return { recorded: false };
     await db.insert(gameEvents).values({ ...input, userId: ctx.user?.id, type: "start" });
     return { recorded: true };

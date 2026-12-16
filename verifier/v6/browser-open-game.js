@@ -109,39 +109,6 @@ async page => {
       await frame.locator(".retry-button").click();
       await waitFor(async () => !/game-(?:over|won)/.test(await frame.locator(".game-message").getAttribute("class") || ""), "2048 real restart");
       await waitEvent("replay");
-    } else if (slug === "open-hextris") {
-      await frame.locator("#startBtn").waitFor({ state: "visible" });
-      await frame.locator("#startBtn").click();
-      await frame.waitForFunction(() => window.gameState === 2, undefined, { timeout: 180000 });
-      await frame.locator("#restart").waitFor({ state: "visible" });
-      await waitEvent("complete");
-      await page.screenshot({ path: `${base.includes("3100") ? "/mnt/agents/output/app/verifier/runs/v6-production" : "/mnt/agents/output/app/verifier/runs/v6-dev"}-${slug}-terminal.png` });
-      await frame.locator("#restart").click();
-      await frame.waitForFunction(() => window.gameState === 1);
-      await frame.locator("#gameoverscreen").waitFor({ state: "hidden" });
-      await waitEvent("replay");
-    } else if (slug === "open-clumsy-bird") {
-      await frame.locator("canvas").waitFor({ state: "visible" });
-      await frame.waitForFunction(() => Boolean(window.me && window.game), undefined, { timeout: 30000 });
-      await frame.evaluate(() => {
-        window.__v6StateTransitions = [];
-        const originalChange = window.me.state.change;
-        window.me.state.change = function(state) {
-          window.__v6StateTransitions.push(state);
-          return originalChange.apply(this, arguments);
-        };
-      });
-      await frame.locator("canvas").click();
-      await frame.waitForFunction(() => window.__v6StateTransitions.includes(window.me.state.PLAY));
-      await frame.waitForFunction(() => window.__v6StateTransitions.includes(window.me.state.GAME_OVER), undefined, { timeout: 30000 });
-      await waitEvent("complete");
-      await page.screenshot({ path: `${base.includes("3100") ? "/mnt/agents/output/app/verifier/runs/v6-production" : "/mnt/agents/output/app/verifier/runs/v6-dev"}-${slug}-terminal.png` });
-      await frame.locator("canvas").click();
-      await frame.waitForFunction(() => window.__v6StateTransitions.includes(window.me.state.MENU));
-      await page.waitForTimeout(300);
-      await frame.locator("canvas").click();
-      await frame.waitForFunction(() => window.__v6StateTransitions.filter(state => state === window.me.state.PLAY).length >= 2);
-      await waitEvent("replay");
     } else {
       await frame.locator("#start").waitFor({ state: "visible", timeout: 60000 });
       await frame.locator("#start").click();

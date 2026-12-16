@@ -6,6 +6,7 @@ import type { CatalogGame } from "@/lib/types";
 import { compactNumber, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/BrandMark";
+import { LoginDialog } from "@/components/LoginDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useExperienceSession } from "@/hooks/useExperienceSession";
@@ -189,6 +190,7 @@ export default function Home() {
       <nav className="discovery-links" aria-label="快捷入口">
         <Link to="/discover"><LayoutGrid />全部作品</Link>
         <Link to="/studio"><Upload />发布作品</Link>
+        <LoginDialog compactTrigger />
       </nav>
     </header>
 

@@ -62,6 +62,20 @@ describe("游戏包安全与入口检查", () => {
     expect(() => inspectPackage(zipWith([["index.html", "<html></html>"], ["payload.exe", "bad"]]), "game.zip")).toThrow("不允许");
   });
 
+  it.each(["shell.php", "backdoor.jsp", "run.sh", "trojan.exe", "library.dll"])("拒绝可执行或服务端脚本扩展名 %s", (badFile) => {
+    expect(() => inspectPackage(zipWith([["index.html", "<html></html>"], [badFile, "bad"]]), "game.zip")).toThrow("不允许");
+  });
+
+  it("拒绝 ZIP 内符号链接条目", () => {
+    const zip = new AdmZip();
+    zip.addFile("index.html", Buffer.from("<html></html>"));
+    zip.addFile("assets/link.txt", Buffer.from("/etc/passwd"));
+    const linkEntry = zip.getEntry("assets/link.txt");
+    if (!linkEntry) throw new Error("missing entry");
+    linkEntry.header.attr = (0o120777 << 16) >>> 0;
+    expect(() => inspectPackage(zip.toBuffer(), "game.zip")).toThrow("符号链接");
+  });
+
   it("拒绝异常压缩比资源", () => {
     expect(() => inspectPackage(zipWith([["index.html", "<html></html>"], ["assets/big.bin", Buffer.alloc(2 * 1024 * 1024)]]), "game.zip")).toThrow("异常压缩比");
   });

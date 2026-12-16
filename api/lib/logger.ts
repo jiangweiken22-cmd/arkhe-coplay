@@ -27,8 +27,11 @@ import { scrubCtx, scrubValue } from "./scrub";
 // turning a logging feature into a new outage class. Hence an explicit byte
 // budget below: past it the file is truncated once, with a marker, so the newest
 // evidence survives and the total stays bounded.
-const LOG_DIR = process.env.KIMI_LOG_DIR ?? "/tmp/kimi-logs";
-const LOG_FILE = process.env.KIMI_LOG_FILE ?? path.join(LOG_DIR, "app.log");
+const LOG_DIR =
+  process.env.LOG_DIR ??
+  process.env.KIMI_LOG_DIR ??
+  path.resolve(process.cwd(), "data/logs");
+const LOG_FILE = process.env.LOG_FILE ?? process.env.KIMI_LOG_FILE ?? path.join(LOG_DIR, "app.log");
 // 8 MiB is far more than a debugging session reads and small enough that even a
 // hostile write rate cannot exhaust a sandbox disk.
 const LOG_MAX_BYTES = 8 * 1024 * 1024;

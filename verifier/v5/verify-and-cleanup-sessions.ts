@@ -5,7 +5,7 @@ import { gameEvents, games, playSessions, pointAccounts, pointLedger } from "../
 
 const db = getDb();
 const cleanup = process.argv.includes("--cleanup");
-const openSlugs = ["open-2048", "open-hextris", "open-clumsy-bird", "open-tower-game"] as const;
+const openSlugs = ["open-2048", "open-tower-game"] as const;
 const preservedIds = [
   "d10e176288e3411e9df1915f5f95287a",
   "a9b4c51b331b47a998b6879f6ddc9f1d",
@@ -17,9 +17,7 @@ const earlyDiagnosticIds = [
   "20fbe8491baa4fd3b91588ce2569e144",
 ] as const;
 const finalSessionIds = {
-  "open-clumsy-bird": "v5browsermxnm3qg6openclumsybird",
   "open-2048": "v5browsermxnm4o7copen2048",
-  "open-hextris": "v5browsermxnmwnjhopenhextris",
   "open-tower-game": "v5browsermxnn4j72opentowergame",
 } as const;
 
@@ -32,7 +30,7 @@ const accountsBefore = await db.select({ id: pointAccounts.id }).from(pointAccou
 const ledgerBefore = await db.select({ id: pointLedger.id }).from(pointLedger);
 
 const checks: Record<string, boolean> = {
-  fourOpenGames: openGames.length === 4,
+  twoOpenGames: openGames.length === 2,
   allCandidatesAttributable: candidates.every(session => session.id.startsWith("v5browser") || (earlyDiagnosticIds as readonly string[]).includes(session.id)),
   allCandidatesAnonymous: candidates.every(session => session.userId === null),
   allCandidateEventsAnonymous: candidateEvents.every(event => event.userId === null),

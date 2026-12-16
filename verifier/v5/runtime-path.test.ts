@@ -9,7 +9,7 @@ describe("V5 运行包嵌套资源路径", () => {
 
   it("保留单层与多层资源相对路径", () => {
     expect(runtimeRequestedPath("/api/runtime/42/index.css", "42", "index.html")).toBe("index.css");
-    expect(runtimeRequestedPath("/api/runtime/42/build/clumsy-min.js", "42", "index.html")).toBe("build/clumsy-min.js");
+    expect(runtimeRequestedPath("/api/runtime/42/build/tower-min.js", "42", "index.html")).toBe("build/tower-min.js");
     expect(runtimeRequestedPath("/api/runtime/42/data/img/bg.png", "42", "index.html")).toBe("data/img/bg.png");
   });
 

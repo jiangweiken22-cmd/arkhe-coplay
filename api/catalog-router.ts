@@ -77,7 +77,7 @@ export const brandRouter = createRouter({
     budgetRange: z.string().trim().max(60).optional(),
     desiredLaunchAt: z.date().optional(),
   })).mutation(async ({ input }) => {
-    const [{ id }] = await getDb().insert(brandBriefs).values(input).$returningId();
+    const [{ id }] = await getDb().insert(brandBriefs).values(input).returning({ id: brandBriefs.id });
     return { id, message: "需求已进入评审，我们会通过你留下的联系方式沟通。" };
   }),
 });

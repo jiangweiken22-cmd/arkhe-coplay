@@ -1,92 +1,125 @@
 import {
-  bigint,
-  boolean,
   index,
-  int,
-  json,
-  mysqlEnum,
-  mysqlTable,
-  serial,
+  integer,
+  sqliteTable,
   text,
-  timestamp,
   uniqueIndex,
-  varchar,
-} from "drizzle-orm/mysql-core";
+} from "drizzle-orm/sqlite-core";
 
-export const users = mysqlTable("users", {
-  id: serial("id").primaryKey(),
-  unionId: varchar("unionId", { length: 255 }).notNull().unique(),
-  name: varchar("name", { length: 255 }),
-  email: varchar("email", { length: 320 }),
-  avatar: text("avatar"),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt")
-    .defaultNow()
+export const users = sqliteTable(
+  "users",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    unionId: text("unionId").notNull().unique(),
+    name: text("name"),
+    email: text("email"),
+    passwordHash: text("password_hash"),
+    avatar: text("avatar"),
+    role: text("role", { enum: ["user", "admin"] }).default("user").notNull(),
+    createdAt: integer("createdAt", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updatedAt", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+    lastSignInAt: integer("lastSignInAt", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [uniqueIndex("users_email_idx").on(table.email)],
+);
+
+export const creatorProfiles = sqliteTable("creator_profiles", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull().unique(),
+  handle: text("handle").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  bio: text("bio"),
+  focus: text("focus"),
+  verified: integer("verified", { mode: "boolean" }).default(false).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
     .notNull()
     .$onUpdate(() => new Date()),
-  lastSignInAt: timestamp("lastSignInAt").defaultNow().notNull(),
 });
 
-export const creatorProfiles = mysqlTable("creator_profiles", {
-  id: serial("id").primaryKey(),
-  userId: bigint("user_id", { mode: "number", unsigned: true }).notNull().unique(),
-  handle: varchar("handle", { length: 40 }).notNull().unique(),
-  displayName: varchar("display_name", { length: 80 }).notNull(),
-  bio: text("bio"),
-  focus: varchar("focus", { length: 120 }),
-  verified: boolean("verified").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
-});
-
-export const series = mysqlTable("series", {
-  id: serial("id").primaryKey(),
-  creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-  slug: varchar("slug", { length: 100 }).notNull().unique(),
-  title: varchar("title", { length: 100 }).notNull(),
-  characterName: varchar("character_name", { length: 80 }),
-  logline: varchar("logline", { length: 240 }).notNull(),
+export const series = sqliteTable("series", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  creatorId: integer("creator_id").notNull(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  characterName: text("character_name"),
+  logline: text("logline").notNull(),
   description: text("description"),
-  coverKey: varchar("cover_key", { length: 512 }),
-  status: mysqlEnum("status", ["active", "archived"]).default("active").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  coverKey: text("cover_key"),
+  status: text("status", { enum: ["active", "archived"] })
+    .default("active")
+    .notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const games = mysqlTable(
+export const games = sqliteTable(
   "games",
   {
-    id: serial("id").primaryKey(),
-    creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-    seriesId: bigint("series_id", { mode: "number", unsigned: true }),
-    currentVersionId: bigint("current_version_id", { mode: "number", unsigned: true }),
-    contentKind: mysqlEnum("content_kind", ["game", "application"]).default("game").notNull(),
-    slug: varchar("slug", { length: 120 }).notNull().unique(),
-    title: varchar("title", { length: 120 }).notNull(),
-    tagline: varchar("tagline", { length: 180 }).notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    creatorId: integer("creator_id").notNull(),
+    seriesId: integer("series_id"),
+    currentVersionId: integer("current_version_id"),
+    contentKind: text("content_kind", { enum: ["game", "application"] })
+      .default("game")
+      .notNull(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    tagline: text("tagline").notNull(),
     description: text("description").notNull(),
-    genre: varchar("genre", { length: 50 }).notNull(),
-    tags: varchar("tags", { length: 240 }).default("").notNull(),
-    engine: varchar("engine", { length: 60 }).default("HTML5").notNull(),
-    episodeNo: int("episode_no").default(1).notNull(),
-    durationMinutes: int("duration_minutes").default(5).notNull(),
-    orientation: mysqlEnum("orientation", ["any", "portrait", "landscape"]).default("any").notNull(),
-    controls: varchar("controls", { length: 240 }).default("触屏 / 鼠标").notNull(),
-    coverKey: varchar("cover_key", { length: 512 }),
-    zone: mysqlEnum("zone", ["open", "incubation"]).default("open").notNull(),
-    status: mysqlEnum("status", ["draft", "pending", "published", "rejected", "archived"]).default("draft").notNull(),
-    featured: boolean("featured").default(false).notNull(),
+    genre: text("genre").notNull(),
+    tags: text("tags").default("").notNull(),
+    engine: text("engine").default("HTML5").notNull(),
+    episodeNo: integer("episode_no").default(1).notNull(),
+    durationMinutes: integer("duration_minutes").default(5).notNull(),
+    orientation: text("orientation", { enum: ["any", "portrait", "landscape"] })
+      .default("any")
+      .notNull(),
+    controls: text("controls").default("触屏 / 鼠标").notNull(),
+    coverKey: text("cover_key"),
+    zone: text("zone", { enum: ["open", "incubation"] })
+      .default("open")
+      .notNull(),
+    status: text("status", {
+      enum: ["draft", "pending", "published", "rejected", "archived"],
+    })
+      .default("draft")
+      .notNull(),
+    featured: integer("featured", { mode: "boolean" }).default(false).notNull(),
     moderationNote: text("moderation_note"),
-    rightsDeclared: boolean("rights_declared").default(false).notNull(),
-    sourceType: mysqlEnum("source_type", ["original", "open_source"]).default("original").notNull(),
-    sourceUrl: varchar("source_url", { length: 500 }),
-    sourceLicense: varchar("source_license", { length: 80 }),
-    sourceAuthor: varchar("source_author", { length: 240 }),
-    sourceCommit: varchar("source_commit", { length: 40 }),
-    publishedAt: timestamp("published_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+    rightsDeclared: integer("rights_declared", { mode: "boolean" })
+      .default(false)
+      .notNull(),
+    sourceType: text("source_type", { enum: ["original", "open_source"] })
+      .default("original")
+      .notNull(),
+    sourceUrl: text("source_url"),
+    sourceLicense: text("source_license"),
+    sourceAuthor: text("source_author"),
+    sourceCommit: text("source_commit"),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index("games_status_idx").on(table.status),
@@ -95,55 +128,78 @@ export const games = mysqlTable(
   ],
 );
 
-export const gameVersions = mysqlTable("game_versions", {
-  id: serial("id").primaryKey(),
-  gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-  version: varchar("version", { length: 30 }).notNull(),
-  packageKey: varchar("package_key", { length: 512 }).notNull(),
-  entryFile: varchar("entry_file", { length: 255 }).notNull(),
-  manifest: json("manifest").$type<Record<string, string>>().notNull(),
-  sizeBytes: int("size_bytes").notNull(),
+export const gameVersions = sqliteTable("game_versions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  gameId: integer("game_id").notNull(),
+  version: text("version").notNull(),
+  packageKey: text("package_key").notNull(),
+  entryFile: text("entry_file").notNull(),
+  manifest: text("manifest", { mode: "json" })
+    .$type<Record<string, string>>()
+    .notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
   changelog: text("changelog"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
-export const devlogs = mysqlTable("devlogs", {
-  id: serial("id").primaryKey(),
-  gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-  title: varchar("title", { length: 140 }).notNull(),
+export const devlogs = sqliteTable("devlogs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  gameId: integer("game_id").notNull(),
+  title: text("title").notNull(),
   content: text("content").notNull(),
-  status: mysqlEnum("status", ["draft", "published"]).default("draft").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  status: text("status", { enum: ["draft", "published"] })
+    .default("draft")
+    .notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const playSessions = mysqlTable(
+export const playSessions = sqliteTable(
   "play_sessions",
   {
-    id: varchar("id", { length: 64 }).primaryKey(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-    userId: bigint("user_id", { mode: "number", unsigned: true }),
-    source: varchar("source", { length: 80 }).default("direct").notNull(),
-    durationSeconds: int("duration_seconds").default(0).notNull(),
-    effective: boolean("effective").default(false).notNull(),
-    completed: boolean("completed").default(false).notNull(),
-    startedAt: timestamp("started_at").defaultNow().notNull(),
-    lastActiveAt: timestamp("last_active_at").defaultNow().notNull(),
+    id: text("id").primaryKey(),
+    gameId: integer("game_id").notNull(),
+    userId: integer("user_id"),
+    source: text("source").default("direct").notNull(),
+    durationSeconds: integer("duration_seconds").default(0).notNull(),
+    effective: integer("effective", { mode: "boolean" })
+      .default(false)
+      .notNull(),
+    completed: integer("completed", { mode: "boolean" })
+      .default(false)
+      .notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    lastActiveAt: integer("last_active_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
   (table) => [index("sessions_game_idx").on(table.gameId, table.startedAt)],
 );
 
-export const gameEvents = mysqlTable(
+export const gameEvents = sqliteTable(
   "game_events",
   {
-    id: serial("id").primaryKey(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-    sessionId: varchar("session_id", { length: 64 }).notNull(),
-    userId: bigint("user_id", { mode: "number", unsigned: true }),
-    type: mysqlEnum("type", ["impression", "start", "effective", "complete", "replay", "share", "end"]).notNull(),
-    source: varchar("source", { length: 80 }).default("direct").notNull(),
-    durationSeconds: int("duration_seconds").default(0).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    gameId: integer("game_id").notNull(),
+    sessionId: text("session_id").notNull(),
+    userId: integer("user_id"),
+    type: text("type", {
+      enum: ["impression", "start", "effective", "complete", "replay", "share", "end"],
+    }).notNull(),
+    source: text("source").default("direct").notNull(),
+    durationSeconds: integer("duration_seconds").default(0).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
   (table) => [
     index("events_game_created_idx").on(table.gameId, table.createdAt),
@@ -151,141 +207,203 @@ export const gameEvents = mysqlTable(
   ],
 );
 
-export const favorites = mysqlTable(
+export const favorites = sqliteTable(
   "favorites",
   {
-    id: serial("id").primaryKey(),
-    userId: bigint("user_id", { mode: "number", unsigned: true }).notNull(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
   (table) => [uniqueIndex("favorite_user_game_idx").on(table.userId, table.gameId)],
 );
 
-export const reviews = mysqlTable(
+export const reviews = sqliteTable(
   "reviews",
   {
-    id: serial("id").primaryKey(),
-    userId: bigint("user_id", { mode: "number", unsigned: true }).notNull(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-    rating: int("rating").notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    rating: integer("rating").notNull(),
     comment: text("comment").notNull(),
-    status: mysqlEnum("status", ["visible", "hidden"]).default("visible").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+    status: text("status", { enum: ["visible", "hidden"] })
+      .default("visible")
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [uniqueIndex("review_user_game_idx").on(table.userId, table.gameId)],
 );
 
-export const complaints = mysqlTable("complaints", {
-  id: serial("id").primaryKey(),
-  gameId: bigint("game_id", { mode: "number", unsigned: true }).notNull(),
-  reporterId: bigint("reporter_id", { mode: "number", unsigned: true }).notNull(),
-  reason: varchar("reason", { length: 80 }).notNull(),
+export const complaints = sqliteTable("complaints", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  gameId: integer("game_id").notNull(),
+  reporterId: integer("reporter_id").notNull(),
+  reason: text("reason").notNull(),
   detail: text("detail").notNull(),
-  status: mysqlEnum("status", ["open", "resolved", "dismissed"]).default("open").notNull(),
+  status: text("status", { enum: ["open", "resolved", "dismissed"] })
+    .default("open")
+    .notNull(),
   resolution: text("resolution"),
-  handledBy: bigint("handled_by", { mode: "number", unsigned: true }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  handledBy: integer("handled_by"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const ipProjects = mysqlTable("ip_projects", {
-  id: serial("id").primaryKey(),
-  seriesId: bigint("series_id", { mode: "number", unsigned: true }).notNull().unique(),
-  ownerId: bigint("owner_id", { mode: "number", unsigned: true }).notNull(),
-  stage: mysqlEnum("stage", ["observed", "review", "signing", "artwork", "rights", "ready", "licensed"]).default("observed").notNull(),
-  potentialScore: int("potential_score").default(0).notNull(),
+export const ipProjects = sqliteTable("ip_projects", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  seriesId: integer("series_id").notNull().unique(),
+  ownerId: integer("owner_id").notNull(),
+  stage: text("stage", {
+    enum: ["observed", "review", "signing", "artwork", "rights", "ready", "licensed"],
+  })
+    .default("observed")
+    .notNull(),
+  potentialScore: integer("potential_score").default(0).notNull(),
   rightsNotes: text("rights_notes"),
-  copyrightNo: varchar("copyright_no", { length: 100 }),
-  trademarkNo: varchar("trademark_no", { length: 100 }),
-  agreementKey: varchar("agreement_key", { length: 512 }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  copyrightNo: text("copyright_no"),
+  trademarkNo: text("trademark_no"),
+  agreementKey: text("agreement_key"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const brandBriefs = mysqlTable("brand_briefs", {
-  id: serial("id").primaryKey(),
-  brandName: varchar("brand_name", { length: 100 }).notNull(),
-  contactName: varchar("contact_name", { length: 60 }).notNull(),
-  contactInfo: varchar("contact_info", { length: 160 }).notNull(),
-  title: varchar("title", { length: 140 }).notNull(),
+export const brandBriefs = sqliteTable("brand_briefs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  brandName: text("brand_name").notNull(),
+  contactName: text("contact_name").notNull(),
+  contactInfo: text("contact_info").notNull(),
+  title: text("title").notNull(),
   brief: text("brief").notNull(),
-  targetAudience: varchar("target_audience", { length: 180 }),
-  budgetRange: varchar("budget_range", { length: 60 }),
-  desiredLaunchAt: timestamp("desired_launch_at"),
-  status: mysqlEnum("status", ["submitted", "review", "matched", "in_production", "delivered", "accepted", "closed"]).default("submitted").notNull(),
-  matchedSeriesId: bigint("matched_series_id", { mode: "number", unsigned: true }),
-  ownerId: bigint("owner_id", { mode: "number", unsigned: true }),
+  targetAudience: text("target_audience"),
+  budgetRange: text("budget_range"),
+  desiredLaunchAt: integer("desired_launch_at", { mode: "timestamp_ms" }),
+  status: text("status", {
+    enum: ["submitted", "review", "matched", "in_production", "delivered", "accepted", "closed"],
+  })
+    .default("submitted")
+    .notNull(),
+  matchedSeriesId: integer("matched_series_id"),
+  ownerId: integer("owner_id"),
   deliveryNotes: text("delivery_notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const projectMilestones = mysqlTable("project_milestones", {
-  id: serial("id").primaryKey(),
-  briefId: bigint("brief_id", { mode: "number", unsigned: true }).notNull(),
-  title: varchar("title", { length: 120 }).notNull(),
+export const projectMilestones = sqliteTable("project_milestones", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  briefId: integer("brief_id").notNull(),
+  title: text("title").notNull(),
   detail: text("detail"),
-  dueDate: timestamp("due_date"),
-  status: mysqlEnum("status", ["pending", "in_progress", "done"]).default("pending").notNull(),
-  sortOrder: int("sort_order").default(0).notNull(),
-  completedAt: timestamp("completed_at"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  dueDate: integer("due_date", { mode: "timestamp_ms" }),
+  status: text("status", { enum: ["pending", "in_progress", "done"] })
+    .default("pending")
+    .notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
-export const contentItems = mysqlTable("content_items", {
-  id: serial("id").primaryKey(),
-  creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-  gameId: bigint("game_id", { mode: "number", unsigned: true }),
-  seriesId: bigint("series_id", { mode: "number", unsigned: true }),
-  title: varchar("title", { length: 140 }).notNull(),
-  format: mysqlEnum("format", ["script", "video", "post"]).default("video").notNull(),
-  channel: mysqlEnum("channel", ["douyin", "bilibili", "xiaohongshu", "other"]).default("douyin").notNull(),
-  status: mysqlEnum("status", ["idea", "script", "editing", "review", "published", "analyzed"]).default("idea").notNull(),
+export const contentItems = sqliteTable("content_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  creatorId: integer("creator_id").notNull(),
+  gameId: integer("game_id"),
+  seriesId: integer("series_id"),
+  title: text("title").notNull(),
+  format: text("format", { enum: ["script", "video", "post"] })
+    .default("video")
+    .notNull(),
+  channel: text("channel", { enum: ["douyin", "bilibili", "xiaohongshu", "other"] })
+    .default("douyin")
+    .notNull(),
+  status: text("status", {
+    enum: ["idea", "script", "editing", "review", "published", "analyzed"],
+  })
+    .default("idea")
+    .notNull(),
   script: text("script"),
-  assetKey: varchar("asset_key", { length: 512 }),
+  assetKey: text("asset_key"),
   publishUrl: text("publish_url"),
-  publishedAt: timestamp("published_at"),
-  views: int("views").default(0).notNull(),
-  likes: int("likes").default(0).notNull(),
-  shares: int("shares").default(0).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+  publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+  views: integer("views").default(0).notNull(),
+  likes: integer("likes").default(0).notNull(),
+  shares: integer("shares").default(0).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const revenueShareRules = mysqlTable(
+export const revenueShareRules = sqliteTable(
   "revenue_share_rules",
   {
-    id: serial("id").primaryKey(),
-    creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-    developerBps: int("developer_bps").notNull(),
-    platformBps: int("platform_bps").notNull(),
-    active: boolean("active").default(true).notNull(),
-    note: varchar("note", { length: 500 }),
-    createdBy: bigint("created_by", { mode: "number", unsigned: true }).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    creatorId: integer("creator_id").notNull(),
+    developerBps: integer("developer_bps").notNull(),
+    platformBps: integer("platform_bps").notNull(),
+    active: integer("active", { mode: "boolean" }).default(true).notNull(),
+    note: text("note"),
+    createdBy: integer("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
   (table) => [index("share_rule_creator_active_idx").on(table.creatorId, table.active)],
 );
 
-export const creatorOrders = mysqlTable(
+export const creatorOrders = sqliteTable(
   "creator_orders",
   {
-    id: serial("id").primaryKey(),
-    orderNo: varchar("order_no", { length: 40 }).notNull().unique(),
-    creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-    buyerId: bigint("buyer_id", { mode: "number", unsigned: true }).notNull(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }),
-    title: varchar("title", { length: 140 }).notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderNo: text("order_no").notNull().unique(),
+    creatorId: integer("creator_id").notNull(),
+    buyerId: integer("buyer_id").notNull(),
+    gameId: integer("game_id"),
+    title: text("title").notNull(),
     requirement: text("requirement").notNull(),
-    budgetAmount: int("budget_amount").default(0).notNull(),
-    agreedAmount: int("agreed_amount"),
-    status: mysqlEnum("status", ["inquiry", "confirmed", "in_delivery", "delivered", "completed", "cancelled"]).default("inquiry").notNull(),
-    source: varchar("source", { length: 80 }).default("detail").notNull(),
-    completedAt: timestamp("completed_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+    budgetAmount: integer("budget_amount").default(0).notNull(),
+    agreedAmount: integer("agreed_amount"),
+    status: text("status", {
+      enum: ["inquiry", "confirmed", "in_delivery", "delivered", "completed", "cancelled"],
+    })
+      .default("inquiry")
+      .notNull(),
+    source: text("source").default("detail").notNull(),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index("orders_creator_status_idx").on(table.creatorId, table.status, table.updatedAt),
@@ -294,70 +412,99 @@ export const creatorOrders = mysqlTable(
   ],
 );
 
-export const settlementEntries = mysqlTable(
+export const settlementEntries = sqliteTable(
   "settlement_entries",
   {
-    id: serial("id").primaryKey(),
-    settlementNo: varchar("settlement_no", { length: 40 }).notNull().unique(),
-    orderId: bigint("order_id", { mode: "number", unsigned: true }).notNull().unique(),
-    creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-    ruleId: bigint("rule_id", { mode: "number", unsigned: true }),
-    period: varchar("period", { length: 7 }).notNull(),
-    grossReceipt: int("gross_receipt").notNull(),
-    refundAmount: int("refund_amount").default(0).notNull(),
-    netReceipt: int("net_receipt").notNull(),
-    developerBps: int("developer_bps").notNull(),
-    developerAmount: int("developer_amount").notNull(),
-    platformAmount: int("platform_amount").notNull(),
-    status: mysqlEnum("status", ["pending", "confirmed", "paid", "void"]).default("pending").notNull(),
-    externalReceiptRef: varchar("external_receipt_ref", { length: 160 }).notNull(),
-    externalPayoutRef: varchar("external_payout_ref", { length: 160 }),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    settlementNo: text("settlement_no").notNull().unique(),
+    orderId: integer("order_id").notNull().unique(),
+    creatorId: integer("creator_id").notNull(),
+    ruleId: integer("rule_id"),
+    period: text("period").notNull(),
+    grossReceipt: integer("gross_receipt").notNull(),
+    refundAmount: integer("refund_amount").default(0).notNull(),
+    netReceipt: integer("net_receipt").notNull(),
+    developerBps: integer("developer_bps").notNull(),
+    developerAmount: integer("developer_amount").notNull(),
+    platformAmount: integer("platform_amount").notNull(),
+    status: text("status", { enum: ["pending", "confirmed", "paid", "void"] })
+      .default("pending")
+      .notNull(),
+    externalReceiptRef: text("external_receipt_ref").notNull(),
+    externalPayoutRef: text("external_payout_ref"),
     note: text("note"),
-    confirmedBy: bigint("confirmed_by", { mode: "number", unsigned: true }).notNull(),
-    confirmedAt: timestamp("confirmed_at").defaultNow().notNull(),
-    paidAt: timestamp("paid_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+    confirmedBy: integer("confirmed_by").notNull(),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
-  (table) => [index("settlement_creator_status_idx").on(table.creatorId, table.status), index("settlement_period_idx").on(table.period)],
+  (table) => [
+    index("settlement_creator_status_idx").on(table.creatorId, table.status),
+    index("settlement_period_idx").on(table.period),
+  ],
 );
 
-export const pointAccounts = mysqlTable("point_accounts", {
-  id: serial("id").primaryKey(),
-  userId: bigint("user_id", { mode: "number", unsigned: true }).notNull().unique(),
-  balance: int("balance").default(0).notNull(),
-  lifetimeEarned: int("lifetime_earned").default(0).notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+export const pointAccounts = sqliteTable("point_accounts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull().unique(),
+  balance: integer("balance").default(0).notNull(),
+  lifetimeEarned: integer("lifetime_earned").default(0).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
 });
 
-export const pointLedger = mysqlTable(
+export const pointLedger = sqliteTable(
   "point_ledger",
   {
-    id: serial("id").primaryKey(),
-    userId: bigint("user_id", { mode: "number", unsigned: true }).notNull(),
-    sourceKey: varchar("source_key", { length: 80 }).notNull(),
-    sourceId: varchar("source_id", { length: 100 }).notNull(),
-    delta: int("delta").notNull(),
-    balanceAfter: int("balance_after").notNull(),
-    note: varchar("note", { length: 240 }).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    sourceKey: text("source_key").notNull(),
+    sourceId: text("source_id").notNull(),
+    delta: integer("delta").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    note: text("note").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
-  (table) => [uniqueIndex("point_user_source_idx").on(table.userId, table.sourceKey, table.sourceId), index("point_user_created_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    uniqueIndex("point_user_source_idx").on(table.userId, table.sourceKey, table.sourceId),
+    index("point_user_created_idx").on(table.userId, table.createdAt),
+  ],
 );
 
-export const interactionThreads = mysqlTable(
+export const interactionThreads = sqliteTable(
   "interaction_threads",
   {
-    id: serial("id").primaryKey(),
-    creatorId: bigint("creator_id", { mode: "number", unsigned: true }).notNull(),
-    playerId: bigint("player_id", { mode: "number", unsigned: true }).notNull(),
-    gameId: bigint("game_id", { mode: "number", unsigned: true }),
-    title: varchar("title", { length: 140 }).notNull(),
-    status: mysqlEnum("status", ["open", "answered", "resolved"]).default("open").notNull(),
-    lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
-    lastMessageBy: bigint("last_message_by", { mode: "number", unsigned: true }).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    creatorId: integer("creator_id").notNull(),
+    playerId: integer("player_id").notNull(),
+    gameId: integer("game_id"),
+    title: text("title").notNull(),
+    status: text("status", { enum: ["open", "answered", "resolved"] })
+      .default("open")
+      .notNull(),
+    lastMessageAt: integer("last_message_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    lastMessageBy: integer("last_message_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index("thread_creator_status_idx").on(table.creatorId, table.status, table.lastMessageAt),
@@ -366,50 +513,59 @@ export const interactionThreads = mysqlTable(
   ],
 );
 
-export const interactionMessages = mysqlTable(
+export const interactionMessages = sqliteTable(
   "interaction_messages",
   {
-    id: serial("id").primaryKey(),
-    threadId: bigint("thread_id", { mode: "number", unsigned: true }).notNull(),
-    senderId: bigint("sender_id", { mode: "number", unsigned: true }).notNull(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    threadId: integer("thread_id").notNull(),
+    senderId: integer("sender_id").notNull(),
     body: text("body").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
   },
   (table) => [index("message_thread_created_idx").on(table.threadId, table.createdAt)],
 );
 
-export const fileAssets = mysqlTable("file_assets", {
-  id: serial("id").primaryKey(),
-  ownerId: bigint("owner_id", { mode: "number", unsigned: true }).notNull(),
-  key: varchar("key", { length: 512 }).notNull().unique(),
-  name: varchar("name", { length: 255 }).notNull(),
-  size: int("size").notNull(),
-  contentType: varchar("content_type", { length: 120 }).notNull(),
-  purpose: mysqlEnum("purpose", ["package", "cover", "content", "agreement"]).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+export const fileAssets = sqliteTable("file_assets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ownerId: integer("owner_id").notNull(),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  size: integer("size").notNull(),
+  contentType: text("content_type").notNull(),
+  purpose: text("purpose", { enum: ["package", "cover", "content", "agreement"] }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
-export const notifications = mysqlTable("notifications", {
-  id: serial("id").primaryKey(),
-  userId: bigint("user_id", { mode: "number", unsigned: true }).notNull(),
-  title: varchar("title", { length: 140 }).notNull(),
+export const notifications = sqliteTable("notifications", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull(),
+  title: text("title").notNull(),
   content: text("content").notNull(),
-  link: varchar("link", { length: 240 }),
-  read: boolean("read").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  link: text("link"),
+  read: integer("read", { mode: "boolean" }).default(false).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
-export const auditLogs = mysqlTable("audit_logs", {
-  id: serial("id").primaryKey(),
-  actorId: bigint("actor_id", { mode: "number", unsigned: true }).notNull(),
-  action: varchar("action", { length: 80 }).notNull(),
-  entityType: varchar("entity_type", { length: 50 }).notNull(),
-  entityId: varchar("entity_id", { length: 80 }).notNull(),
+export const auditLogs = sqliteTable("audit_logs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  actorId: integer("actor_id").notNull(),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
   detail: text("detail"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
 export type User = typeof users.$inferSelect;
+export type PublicUser = Omit<User, "passwordHash">;
 export type InsertUser = typeof users.$inferInsert;
 export type CreatorProfile = typeof creatorProfiles.$inferSelect;
 export type Series = typeof series.$inferSelect;

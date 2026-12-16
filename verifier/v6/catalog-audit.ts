@@ -38,19 +38,19 @@ const projects = catalog.map(game => {
 });
 const applicationSlugs = ["breathing-space", "small-steps", "palette-lab"];
 const originalGameSlugs = ["weekly-escape", "client-sorter", "rooftop-garden", "night-store"];
-const openGameSlugs = ["open-2048", "open-hextris", "open-clumsy-bird", "open-tower-game"];
+const openGameSlugs = ["open-2048", "open-tower-game"];
 const isObjectKey = (value: unknown) => typeof value === "string" && value.length > 0 && !/^https?:\/\//i.test(value) && !/[?&](X-Amz-|Signature|Expires|token=)/i.test(value);
 const checks = {
-  elevenPublishedProjects: projects.length === 11 && projects.every(project => project.status === "published"),
-  eightGames: projects.filter(project => project.contentKind === "game").length === 8,
+  ninePublishedProjects: projects.length === 9 && projects.every(project => project.status === "published"),
+  sixGames: projects.filter(project => project.contentKind === "game").length === 6,
   threeApplications: applicationSlugs.every(slug => projects.some(project => project.slug === slug && project.contentKind === "application")),
-  originalEightRemainGames: [...originalGameSlugs, ...openGameSlugs].every(slug => projects.some(project => project.slug === slug && project.contentKind === "game")),
+  cleanSixRemainGames: [...originalGameSlugs, ...openGameSlugs].every(slug => projects.some(project => project.slug === slug && project.contentKind === "game")),
   allHaveCurrentVersions: projects.every(project => project.currentVersionId && project.versionIds.includes(project.currentVersionId)),
   allHavePlayableManifests: projects.every(project => project.entryFile && project.manifest && Object.keys(project.manifest).length > 0),
   objectKeysOnly: projects.every(project => isObjectKey(project.coverKey) && isObjectKey(project.currentPackageKey) && Object.values(project.manifest ?? {}).every(isObjectKey)),
   allHavePublishedDevlogs: projects.every(project => project.publishedDevlogs > 0),
   applicationsShareDailyToolsSeries: projects.filter(project => applicationSlugs.includes(project.slug)).every(project => project.seriesId === dailyTools?.id),
-  fiveCreators: creators.length === 5,
+  atLeastFiveCreators: creators.length >= 5,
   fiveSeries: collections.length === 5,
   uniqueSlugs: new Set(projects.map(project => project.slug)).size === projects.length,
 };

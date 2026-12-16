@@ -25,7 +25,7 @@ const preservedIds = [
 ] as const;
 const requiredSlugs = [
   "weekly-escape", "client-sorter", "rooftop-garden", "night-store",
-  "open-2048", "open-hextris", "open-clumsy-bird", "open-tower-game",
+  "open-2048", "open-tower-game",
   "breathing-space", "small-steps", "palette-lab",
 ] as const;
 const attributed = (id: string) => prefixes.some(prefix => id.startsWith(prefix)) || (attributedV6SessionIds as readonly string[]).includes(id);

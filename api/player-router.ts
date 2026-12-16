@@ -70,7 +70,8 @@ export const playerRouter = createRouter({
     const [game] = await getDb().select().from(games).where(and(eq(games.id, input.gameId), eq(games.status, "published"))).limit(1);
     if (!game) throw new TRPCError({ code: "NOT_FOUND" });
     if (game.creatorId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "不能评价自己的作品并获取积分" });
-    await getDb().insert(reviews).values({ ...input, userId: ctx.user.id }).onDuplicateKeyUpdate({
+    await getDb().insert(reviews).values({ ...input, userId: ctx.user.id }).onConflictDoUpdate({
+      target: [reviews.userId, reviews.gameId],
       set: { rating: input.rating, comment: input.comment, status: "visible", updatedAt: new Date() },
     });
     const points = await awardPoints({ userId: ctx.user.id, sourceKey: "review", sourceId: game.id, note: `评价《${game.title}》` });
@@ -79,7 +80,7 @@ export const playerRouter = createRouter({
   complain: authedQuery.input(z.object({
     gameId: z.number().int().positive(), reason: z.string().trim().min(2).max(80), detail: z.string().trim().min(10).max(3000),
   })).mutation(async ({ ctx, input }) => {
-    const [{ id }] = await getDb().insert(complaints).values({ ...input, reporterId: ctx.user.id }).$returningId();
+    const [{ id }] = await getDb().insert(complaints).values({ ...input, reporterId: ctx.user.id }).returning({ id: complaints.id });
     return { id };
   }),
   readNotification: authedQuery.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {

@@ -1,24 +1,16 @@
-import devServer from "@hono/vite-dev-server"
-import path from "path"
-const __dirname = import.meta.dirname
-import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
-import { inspectAttr } from 'kimi-plugin-inspect-react'
+import devServer from "@hono/vite-dev-server";
+import path from "path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+const __dirname = import.meta.dirname;
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
-    {
-      name: "kimi-preview-host",
-      config(config) {
-        const hosts = config.server?.allowedHosts;
-        if (hosts === true || hosts?.includes("3000.proxy.internal")) return;
-        return { server: { allowedHosts: ["3000.proxy.internal"] } };
-      },
-    },
     devServer({ entry: "api/boot.ts", exclude: [/^\/(?!api\/).*$/], injectClientScript: false }),
-    inspectAttr(), react(),
+    react(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icons/favicon.png", "icons/apple-touch-icon.png"],
@@ -60,7 +52,14 @@ export default defineConfig({
     }),
   ],
   server: {
-    port: 3000,
+    host: process.env.HOST || "127.0.0.1",
+    port: Number(process.env.PORT || 3300),
+    strictPort: true,
+  },
+  preview: {
+    host: process.env.HOST || "127.0.0.1",
+    port: Number(process.env.PORT || 3300),
+    strictPort: true,
   },
   resolve: {
     alias: {
@@ -75,8 +74,6 @@ export default defineConfig({
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
     rollupOptions: {
-      // The project lives on a network-backed mount; serialize artifact writes
-      // to avoid intermittent ENOENT failures from Rollup's concurrent queue.
       maxParallelFileOps: 1,
       output: {
         manualChunks: {

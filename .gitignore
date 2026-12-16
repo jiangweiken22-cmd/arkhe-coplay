@@ -9,8 +9,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist
-dist-ssr
+/dist
+/dist-ssr
 *.local
 
 # Editor directories and files
@@ -24,7 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 node_modules/
-dist/
+/dist/
 .next/
 .nuxt/
 .turbo/
@@ -43,10 +43,8 @@ venv/
 .env.*.local
 # Database
 *.db
-*.sqlite
-*.sqlite3
-*.sqlite-wal
-*.sqlite-shm
+*.db-*
+*.sqlite*
 db/migrations/*.sql
 
 # Local runtime data & storage
@@ -60,6 +58,6 @@ verifier/runs/**/*.png
 # TypeScript cache
 *.tsbuildinfo
 # Build outputs
-build/
+/build/
 # Test coverage
 .nyc_output/
