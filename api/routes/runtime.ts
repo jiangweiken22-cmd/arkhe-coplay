@@ -78,6 +78,7 @@ async function serveRuntime(c: Context) {
   }
 
   // Opaque-origin sandbox static serving: strict whitelisted MIME, nosniff, no credentials injected.
+  const isPublished = row.game.status === "published";
   c.header("Access-Control-Allow-Origin", "*");
   c.header("Cross-Origin-Resource-Policy", "cross-origin");
   c.header("Cross-Origin-Opener-Policy", "same-origin");
@@ -95,12 +96,18 @@ async function serveRuntime(c: Context) {
   if (/\.html?$/i.test(requested)) {
     const html = Buffer.from(bytes).toString("utf8");
     c.header("Content-Type", "text/html; charset=utf-8");
-    c.header("Cache-Control", "no-store");
+    c.header("Cache-Control", isPublished ? "no-store" : "private, no-store");
+    if (!isPublished) c.header("Vary", "Cookie");
     return c.body(html);
   }
 
   c.header("Content-Type", mimeForPath(requested));
-  c.header("Cache-Control", "public, max-age=3600");
+  if (isPublished) {
+    c.header("Cache-Control", "public, max-age=3600");
+  } else {
+    c.header("Cache-Control", "private, no-store");
+    c.header("Vary", "Cookie");
+  }
   return c.body(Buffer.from(bytes));
 }
 

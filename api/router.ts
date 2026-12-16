@@ -10,6 +10,7 @@ import { aiRouter } from "./ai-router";
 import { economyRouter } from "./economy-router";
 import { interactionRouter } from "./interaction-router";
 import { adminEconomyRouter } from "./admin-economy-router";
+import { coplayRouter } from "./coplay-router";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
@@ -25,6 +26,7 @@ export const appRouter = createRouter({
   economy: economyRouter,
   interaction: interactionRouter,
   adminEconomy: adminEconomyRouter,
+  coplay: coplayRouter,
 });
 
 export type AppRouter = typeof appRouter;
