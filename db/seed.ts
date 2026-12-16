@@ -10,16 +10,34 @@ import { ensureDevAccounts } from "../api/services/local-auth";
 import { publishPackage } from "../api/services/package-service";
 import { bootstrapDatabase } from "./bootstrap";
 import {
+  brandContestEntries,
+  brandContests,
   contentItems,
+  coplayLedgerEntries,
   creatorProfiles,
+  crowdfundCampaigns,
+  crowdfundMilestones,
   devlogs,
   fileAssets,
+  gamePricing,
   gameVersions,
   games,
   ipProjects,
+  partnerApplications,
+  partnerRoles,
+  playSessions,
+  playtestReports,
   series,
   users,
 } from "./schema";
+import {
+  buildGameSplitRecipients,
+  calculateMultiPartySplit,
+  FREE_TRIAL_SECONDS,
+  PLATFORM_FEE_BPS,
+  PLATFORM_RECIPIENT_NAME,
+  PLAYTEST_BOUNTY_POINTS,
+} from "../contracts/coplay";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const contentRoot = path.join(here, "seed-content");
@@ -538,6 +556,9 @@ export async function seed() {
       .limit(1);
     if (!existing) await db.insert(contentItems).values(item);
   }
+
+  await seedPhase1To3CoplayData(creatorIds);
+
   const openSourceCount = gameSeeds.filter(
     (item) => "sourceType" in item && item.sourceType === "open_source",
   ).length;
@@ -545,6 +566,596 @@ export async function seed() {
   console.log(
     `Seed complete: ${creatorSeeds.length} creators / curators, ${seriesInputs.length} series, ${gameSeeds.length} playable projects (${gameSeeds.length - applicationCount} games: ${gameSeeds.length - applicationCount - openSourceCount} original + ${openSourceCount} MIT open-source; ${applicationCount} applications).`,
   );
+}
+
+async function seedPhase1To3CoplayData(creatorIds: number[]) {
+  const db = getDb();
+  const now = new Date();
+
+  // Dedicated collaborator account so preset player@arkhe.local stays clean for 30s trial & 60s playtest tests
+  await db
+    .insert(users)
+    .values({
+      unionId: "seed:partner:aze",
+      name: "独立音效师阿泽",
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: users.unionId,
+      set: { name: "独立音效师阿泽", updatedAt: now },
+    });
+  const [azeUser] = await db
+    .select()
+    .from(users)
+    .where(eq(users.unionId, "seed:partner:aze"))
+    .limit(1);
+  const azeUserId = azeUser.id;
+
+  const allGames = await db.select().from(games);
+  const gameBySlug = new Map(allGames.map((g) => [g.slug, g]));
+
+  // 1. Per-game micro-pay pricing (2 free benchmark titles + 7 micro-priced titles 200~600 cents)
+  const pricingMap: Record<string, number> = {
+    "open-2048": 0,
+    "breathing-space": 0,
+    "weekly-escape": 300,
+    "client-sorter": 300,
+    "rooftop-garden": 400,
+    "night-store": 500,
+    "open-tower-game": 200,
+    "small-steps": 300,
+    "palette-lab": 600,
+  };
+
+  for (const [slug, priceCents] of Object.entries(pricingMap)) {
+    const game = gameBySlug.get(slug);
+    if (!game) continue;
+    await db
+      .insert(gamePricing)
+      .values({
+        gameId: game.id,
+        freeTrialSeconds: FREE_TRIAL_SECONDS,
+        singleUnlockPriceCents: priceCents,
+        passIncluded: true,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: gamePricing.gameId,
+        set: {
+          freeTrialSeconds: FREE_TRIAL_SECONDS,
+          singleUnlockPriceCents: priceCents,
+          passIncluded: true,
+          updatedAt: now,
+        },
+      });
+  }
+
+  // 2. Active milestone crowdfunding pools (at least 3)
+  const campaignSeeds = [
+    {
+      slug: "weekly-escape-season2",
+      gameSlug: "weekly-escape",
+      title: "《周报逃离计划》第二季：全员摸鱼关卡编辑器",
+      summary:
+        "众筹解锁 12 张新职场地图、自定义甲方 Boss 弹幕编辑器与移动端震动连击手感包，所有支持者自动解锁完整版。",
+      goalCents: 100000,
+      raisedCents: 52000,
+      backerCount: 24,
+      status: "active" as const,
+      tiers: [
+        { key: "supporter", title: "摸鱼应援档", amountCents: 1900, perk: "立即解锁完整版 + 鸣谢墙署名" },
+        { key: "co_designer", title: "联合关卡官", amountCents: 4900, perk: "提交 1 条专属职场梗进入关卡池 + 完整版" },
+        { key: "producer", title: "荣誉出品人", amountCents: 12900, perk: "定制隐藏彩蛋角色 + 联名致谢证书" },
+      ],
+      milestones: [
+        { title: "30% 解锁：新增「周五 17:55 紧急评审」双倍速地图", unlockPercent: 30, status: "unlocked" as const },
+        { title: "60% 解锁：开源轻量关卡 JSON 编辑器与社区导入", unlockPercent: 60, status: "locked" as const },
+        { title: "100% 解锁：全平台 8-bit 合成器原声带与排行榜赛季", unlockPercent: 100, status: "locked" as const },
+      ],
+    },
+    {
+      slug: "night-store-audio-edition",
+      gameSlug: "night-store",
+      title: "《情绪便利店》深夜雨声多结局有声扩充包",
+      summary:
+        "为阿夜的深夜便利店新增 8 位夜间访客、动态环境雨声混音台与可收藏情绪票根系统。",
+      goalCents: 150000,
+      raisedCents: 96000,
+      backerCount: 38,
+      status: "active" as const,
+      tiers: [
+        { key: "supporter", title: "夜班常客档", amountCents: 1900, perk: "完整版畅玩 + 电子深夜小票纪念卡" },
+        { key: "co_designer", title: "故事共写官", amountCents: 5900, perk: "共创一位夜间客人的匿名台词 + 完整版" },
+        { key: "producer", title: "便利店联合店长", amountCents: 14900, perk: "原声带无损包 + IP 联名周边优先购" },
+      ],
+      milestones: [
+        { title: "30% 解锁：3 条全新午夜对话分支", unlockPercent: 30, status: "unlocked" as const },
+        { title: "60% 解锁：WebAudio 实时雨声与冰箱嗡鸣混音器", unlockPercent: 60, status: "unlocked" as const },
+        { title: "100% 解锁：完整 12 章城市夜行联动剧情", unlockPercent: 100, status: "locked" as const },
+      ],
+    },
+    {
+      slug: "rooftop-garden-seasons",
+      gameSlug: "rooftop-garden",
+      title: "《天台种菜日记》四季温室与跨季植物图鉴",
+      summary:
+        "从一盆番茄扩展到春夏秋冬四季天台，加入天气湿度系统、手绘植物图鉴与邻里互赠种子玩法。",
+      goalCents: 80000,
+      raisedCents: 31000,
+      backerCount: 15,
+      status: "active" as const,
+      tiers: [
+        { key: "supporter", title: "天台浇水官", amountCents: 1500, perk: "完整版解锁 + 四季番茄贴纸包" },
+        { key: "co_designer", title: "植物命名官", amountCents: 3900, perk: "为一种稀有天台植物命名 + 完整版" },
+        { key: "producer", title: "温室合伙人", amountCents: 9900, perk: "实体种子盲盒联名资格 + 致谢名单" },
+      ],
+      milestones: [
+        { title: "30% 解锁：秋季薄荷与迷迭香新植株", unlockPercent: 30, status: "unlocked" as const },
+        { title: "65% 解锁：离线晴雨天台日历与图鉴卡片导出", unlockPercent: 65, status: "locked" as const },
+        { title: "100% 解锁：冬季玻璃暖房与年度收成明信片", unlockPercent: 100, status: "locked" as const },
+      ],
+    },
+  ];
+
+  for (const item of campaignSeeds) {
+    const game = gameBySlug.get(item.gameSlug);
+    if (!game) continue;
+    const [existing] = await db
+      .select()
+      .from(crowdfundCampaigns)
+      .where(eq(crowdfundCampaigns.slug, item.slug))
+      .limit(1);
+    if (existing) continue;
+
+    const [{ id: campaignId }] = await db
+      .insert(crowdfundCampaigns)
+      .values({
+        slug: item.slug,
+        gameId: game.id,
+        creatorId: game.creatorId,
+        title: item.title,
+        summary: item.summary,
+        goalCents: item.goalCents,
+        raisedCents: item.raisedCents,
+        backerCount: item.backerCount,
+        status: item.status,
+        tiersJson: item.tiers,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: crowdfundCampaigns.id });
+
+    for (let idx = 0; idx < item.milestones.length; idx++) {
+      const ms = item.milestones[idx];
+      await db.insert(crowdfundMilestones).values({
+        campaignId,
+        title: ms.title,
+        unlockPercent: ms.unlockPercent,
+        status: ms.status,
+        sortOrder: idx,
+        createdAt: now,
+      });
+    }
+  }
+
+  // 3. Partner recruitment roles (contracted + open samples, total >= 4)
+  const partnerRoleSeeds = [
+    {
+      seedKey: "seed-role-weekly-audio",
+      gameSlug: "weekly-escape",
+      roleTitle: "WebAudio 动效与打击感音效搭子",
+      skills: "WebAudio API / 8-bit 合成器 / 触控震动反馈",
+      shareBps: 1500,
+      commitment: "每周 4 小时协作迭代音效与连击节奏",
+      status: "contracted" as const,
+      partnerUserId: azeUserId,
+      application: {
+        applicantId: azeUserId,
+        pitch: "已为 6 款轻量 HTML5 游戏设计零外链 WebAudio 合成音效包，擅长 30 秒高密度解压反馈。",
+        portfolioUrl: "https://arkhe.example.com/aze-audio",
+        status: "accepted" as const,
+      },
+    },
+    {
+      seedKey: "seed-role-weekly-pixel",
+      gameSlug: "weekly-escape",
+      roleTitle: "像素美术与弹幕粒子动效搭子",
+      skills: "Aseprite / Canvas2D 粒子 / 职场角色表情包",
+      shareBps: 1000,
+      commitment: "每周 6 小时共创芽芽角色皮肤与关卡视觉",
+      status: "open" as const,
+      partnerUserId: null,
+      application: {
+        applicantId: creatorIds[1],
+        pitch: "擅长高对比温暖纸感像素插画，能帮芽芽补齐 12 套摸鱼表情与周报爆炸特效。",
+        portfolioUrl: "https://arkhe.example.com/xiaoman-art",
+        status: "pending" as const,
+      },
+    },
+    {
+      seedKey: "seed-role-night-narrative",
+      gameSlug: "night-store",
+      roleTitle: "分镜脚本与城市夜声配乐搭子",
+      skills: "互动叙事分支 / 环境白噪音 / 节奏编排",
+      shareBps: 1500,
+      commitment: "每两周交付 1 位新深夜访客完整对话分支",
+      status: "open" as const,
+      partnerUserId: null,
+      application: null,
+    },
+    {
+      seedKey: "seed-role-rooftop-level",
+      gameSlug: "rooftop-garden",
+      roleTitle: "四季温室数值平衡与图鉴动效搭子",
+      skills: "数值曲线 / CSS SVG 植物生长动画 / 轻量状态机",
+      shareBps: 1200,
+      commitment: "每周 5 小时优化水分光照曲线与图鉴卡片",
+      status: "open" as const,
+      partnerUserId: null,
+      application: null,
+    },
+    {
+      seedKey: "seed-role-client-ui",
+      gameSlug: "client-sorter",
+      roleTitle: "交互动效与幽默文案共创搭子",
+      skills: "DOM 拖拽手感 / 职场段子脚本 / 移动端适配",
+      shareBps: 1200,
+      commitment: "每月新增 20 张真实职场意见分拣卡",
+      status: "contracted" as const,
+      partnerUserId: creatorIds[2],
+      application: {
+        applicantId: creatorIds[2],
+        pitch: "长期收集产品/设计/运营一线对话样本，擅长把高共鸣情绪压缩成 10 字以内卡牌文案。",
+        portfolioUrl: "https://arkhe.example.com/aye-copy",
+        status: "accepted" as const,
+      },
+    },
+  ];
+
+  for (const item of partnerRoleSeeds) {
+    const game = gameBySlug.get(item.gameSlug);
+    if (!game) continue;
+
+    let [role] = await db
+      .select()
+      .from(partnerRoles)
+      .where(eq(partnerRoles.seedKey, item.seedKey))
+      .limit(1);
+
+    if (!role) {
+      const [inserted] = await db
+        .insert(partnerRoles)
+        .values({
+          seedKey: item.seedKey,
+          gameId: game.id,
+          creatorId: game.creatorId,
+          roleTitle: item.roleTitle,
+          skills: item.skills,
+          shareBps: item.shareBps,
+          commitment: item.commitment,
+          status: item.status,
+          partnerUserId: item.partnerUserId,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      role = inserted;
+    }
+
+    if (item.application && role) {
+      await db
+        .insert(partnerApplications)
+        .values({
+          roleId: role.id,
+          applicantId: item.application.applicantId,
+          pitch: item.application.pitch,
+          portfolioUrl: item.application.portfolioUrl,
+          status: item.application.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing({
+          target: [partnerApplications.roleId, partnerApplications.applicantId],
+        });
+    }
+  }
+
+  // 4. Deterministic play_sessions (for realistic IP heat leaderboard & seeded reports)
+  const sessionSeeds = [
+    { id: "seed_ps_weekly_1", slug: "weekly-escape", userId: azeUserId, durationSeconds: 95, effective: true, completed: true },
+    { id: "seed_ps_weekly_2", slug: "weekly-escape", userId: creatorIds[1], durationSeconds: 74, effective: true, completed: true },
+    { id: "seed_ps_weekly_3", slug: "weekly-escape", userId: creatorIds[2], durationSeconds: 48, effective: true, completed: false },
+    { id: "seed_ps_night_1", slug: "night-store", userId: azeUserId, durationSeconds: 142, effective: true, completed: true },
+    { id: "seed_ps_night_2", slug: "night-store", userId: creatorIds[0], durationSeconds: 88, effective: true, completed: true },
+    { id: "seed_ps_client_1", slug: "client-sorter", userId: azeUserId, durationSeconds: 68, effective: true, completed: true },
+    { id: "seed_ps_client_2", slug: "client-sorter", userId: creatorIds[2], durationSeconds: 52, effective: true, completed: false },
+    { id: "seed_ps_rooftop_1", slug: "rooftop-garden", userId: azeUserId, durationSeconds: 112, effective: true, completed: true },
+    { id: "seed_ps_2048_1", slug: "open-2048", userId: creatorIds[0], durationSeconds: 130, effective: true, completed: false },
+    { id: "seed_ps_2048_2", slug: "open-2048", userId: creatorIds[1], durationSeconds: 65, effective: true, completed: false },
+    { id: "seed_ps_tower_1", slug: "open-tower-game", userId: creatorIds[2], durationSeconds: 45, effective: true, completed: false },
+    { id: "seed_ps_breath_1", slug: "breathing-space", userId: creatorIds[1], durationSeconds: 42, effective: true, completed: true },
+    { id: "seed_ps_steps_1", slug: "small-steps", userId: creatorIds[0], durationSeconds: 70, effective: true, completed: true },
+    { id: "seed_ps_palette_1", slug: "palette-lab", userId: creatorIds[2], durationSeconds: 84, effective: true, completed: true },
+  ];
+
+  for (const s of sessionSeeds) {
+    const game = gameBySlug.get(s.slug);
+    if (!game) continue;
+    await db
+      .insert(playSessions)
+      .values({
+        id: s.id,
+        gameId: game.id,
+        userId: s.userId,
+        source: "direct",
+        durationSeconds: s.durationSeconds,
+        effective: s.effective,
+        completed: s.completed,
+        startedAt: now,
+        lastActiveAt: now,
+      })
+      .onConflictDoNothing({ target: playSessions.id });
+  }
+
+  // 5. Pre-seeded verified playtest reports
+  const reportSeeds = [
+    {
+      gameSlug: "weekly-escape",
+      testerId: azeUserId,
+      sessionId: "seed_ps_weekly_1",
+      playedSeconds: 95,
+      funScore: 5,
+      clarityScore: 5,
+      difficultyScore: 4,
+      stabilityScore: 5,
+      verdict:
+        "前 30 秒进入状态极快，躲避周报弹幕的幽默感很强；建议在 20 秒冲刺阶段加一组升调合成器提示音，进一步放大准点下班的爽感。",
+      annotations: [
+        { x: 0.18, y: 0.72, w: 0.34, h: 0.18, label: "移动端底部触控区建议适当抬高 12px" },
+      ],
+    },
+    {
+      gameSlug: "night-store",
+      testerId: azeUserId,
+      sessionId: "seed_ps_night_1",
+      playedSeconds: 142,
+      funScore: 5,
+      clarityScore: 4,
+      difficultyScore: 4,
+      stabilityScore: 5,
+      verdict:
+        "五位夜班客人的对话克制而有温度，没有任何说教感；若在对话停顿期叠加微弱雨声与便利店门铃音效，沉浸感会直接翻倍。",
+      annotations: [
+        { x: 0.12, y: 0.25, w: 0.76, h: 0.22, label: "夜间对话气泡留白舒适，首屏可读性高" },
+      ],
+    },
+    {
+      gameSlug: "rooftop-garden",
+      testerId: azeUserId,
+      sessionId: "seed_ps_rooftop_1",
+      playedSeconds: 112,
+      funScore: 4,
+      clarityScore: 5,
+      difficultyScore: 5,
+      stabilityScore: 5,
+      verdict:
+        "六天番茄周期节奏松弛，数值反馈直白易懂；建议在每次浇水后给叶片增加轻晃动效，强化治愈反馈。",
+      annotations: [],
+    },
+  ];
+
+  for (const rep of reportSeeds) {
+    const game = gameBySlug.get(rep.gameSlug);
+    if (!game) continue;
+    const [existing] = await db
+      .select({ id: playtestReports.id })
+      .from(playtestReports)
+      .where(
+        and(
+          eq(playtestReports.gameId, game.id),
+          eq(playtestReports.testerId, rep.testerId),
+          eq(playtestReports.sessionId, rep.sessionId),
+        ),
+      )
+      .limit(1);
+    if (existing) continue;
+
+    await db.insert(playtestReports).values({
+      gameId: game.id,
+      testerId: rep.testerId,
+      sessionId: rep.sessionId,
+      playedSeconds: rep.playedSeconds,
+      funScore: rep.funScore,
+      clarityScore: rep.clarityScore,
+      difficultyScore: rep.difficultyScore,
+      stabilityScore: rep.stabilityScore,
+      verdict: rep.verdict,
+      annotationsJson: rep.annotations,
+      screenshotDataUrl: null,
+      rewardPoints: PLAYTEST_BOUNTY_POINTS,
+      createdAt: now,
+    });
+  }
+
+  // 6. Two cross-brand IP co-creation contests
+  const contestSeeds = [
+    {
+      slug: "arkhe-coffee-rush-2026",
+      title: "「晨间 3 分钟」精品咖啡跨界互动挑战赛",
+      sponsorBrand: "山雾精品咖啡",
+      theme: "以“上班前 3 分钟清醒时刻”为主题，用轻量互动或短玩法融入品牌色彩与咖啡风味叙事。",
+      prizePoolCents: 5000000,
+      revenueShareBps: 1500,
+      deadlineAt: new Date(now.getTime() + 30 * 86_400_000),
+      status: "open" as const,
+      initialEntries: [
+        { gameSlug: "client-sorter", pitch: "将甲方需求分拣改编为早高峰点单分拣，联动冰美式清醒 Buff。" },
+        { gameSlug: "open-tower-game", pitch: "手冲滤杯叠叠乐联动皮肤，每完美堆叠 5 层触发烘焙香气特效。" },
+      ],
+    },
+    {
+      slug: "arkhe-night-lamp-ip-2026",
+      title: "「城市夜光」治愈系独立 IP 联名共创赛",
+      sponsorBrand: "拾光智能家居",
+      theme: "面向治愈叙事与日常微应用创作者，联合打造可落地实体夜灯与联名礼盒的原创角色 IP。",
+      prizePoolCents: 8000000,
+      revenueShareBps: 2000,
+      deadlineAt: new Date(now.getTime() + 45 * 86_400_000),
+      status: "open" as const,
+      initialEntries: [
+        { gameSlug: "night-store", pitch: "阿夜的深夜便利店灯箱联动实体暖光夜灯，扫码即进入深夜剧情彩蛋。" },
+        { gameSlug: "rooftop-garden", pitch: "小满天台植物生长灯联动体验，游戏内补光与实体灯色温同频。" },
+      ],
+    },
+  ];
+
+  for (const item of contestSeeds) {
+    let [contest] = await db
+      .select()
+      .from(brandContests)
+      .where(eq(brandContests.slug, item.slug))
+      .limit(1);
+
+    if (!contest) {
+      const [inserted] = await db
+        .insert(brandContests)
+        .values({
+          slug: item.slug,
+          title: item.title,
+          sponsorBrand: item.sponsorBrand,
+          theme: item.theme,
+          prizePoolCents: item.prizePoolCents,
+          revenueShareBps: item.revenueShareBps,
+          deadlineAt: item.deadlineAt,
+          status: item.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      contest = inserted;
+    }
+
+    for (const entry of item.initialEntries) {
+      const game = gameBySlug.get(entry.gameSlug);
+      if (!game || !contest) continue;
+      await db
+        .insert(brandContestEntries)
+        .values({
+          contestId: contest.id,
+          gameId: game.id,
+          entrantId: game.creatorId,
+          pitch: entry.pitch,
+          createdAt: now,
+        })
+        .onConflictDoNothing({
+          target: [brandContestEntries.contestId, brandContestEntries.gameId],
+        });
+    }
+  }
+
+  // 7. Initial transparent multi-party ledger entries (idempotent by orderNo)
+  const weeklyGame = gameBySlug.get("weekly-escape");
+  const nightGame = gameBySlug.get("night-store");
+
+  const ledgerSeeds: Array<{
+    orderNo: string;
+    sourceType: "single_game" | "monthly_pass" | "crowdfund_pledge" | "contest_sponsor";
+    gameId: number | null;
+    amountCents: number;
+    provider: string;
+    recipients: ReturnType<typeof buildGameSplitRecipients>;
+  }> = [];
+
+  if (weeklyGame) {
+    const weeklyRecipients = buildGameSplitRecipients({
+      creatorId: weeklyGame.creatorId,
+      creatorName: "芽芽实验室",
+      contractedPartners: [
+        { userId: azeUserId, displayName: "独立音效师阿泽", shareBps: 1500 },
+      ],
+    });
+    ledgerSeeds.push(
+      {
+        orderNo: "SEED_CP_WEEKLY_001",
+        sourceType: "single_game",
+        gameId: weeklyGame.id,
+        amountCents: 300,
+        provider: "wechat_split",
+        recipients: weeklyRecipients,
+      },
+      {
+        orderNo: "SEED_CF_WEEKLY_001",
+        sourceType: "crowdfund_pledge",
+        gameId: weeklyGame.id,
+        amountCents: 4900,
+        provider: "alipay_royalty",
+        recipients: weeklyRecipients,
+      },
+    );
+  }
+
+  if (nightGame) {
+    const nightRecipients = buildGameSplitRecipients({
+      creatorId: nightGame.creatorId,
+      creatorName: "阿夜在城市",
+      contractedPartners: [],
+    });
+    ledgerSeeds.push({
+      orderNo: "SEED_CP_NIGHT_001",
+      sourceType: "single_game",
+      gameId: nightGame.id,
+      amountCents: 500,
+      provider: "stripe_connect",
+      recipients: nightRecipients,
+    });
+  }
+
+  ledgerSeeds.push({
+    orderNo: "SEED_CS_BRAND_001",
+    sourceType: "contest_sponsor",
+    gameId: nightGame?.id ?? null,
+    amountCents: 50000,
+    provider: "alipay_royalty",
+    recipients: [
+      {
+        recipientRole: "creator",
+        recipientId: nightGame?.creatorId ?? creatorIds[2],
+        recipientName: "阿夜在城市",
+        bps: 10000 - PLATFORM_FEE_BPS,
+      },
+      {
+        recipientRole: "platform",
+        recipientId: null,
+        recipientName: PLATFORM_RECIPIENT_NAME,
+        bps: PLATFORM_FEE_BPS,
+      },
+    ],
+  });
+
+  for (const seedTx of ledgerSeeds) {
+    const [existing] = await db
+      .select({ id: coplayLedgerEntries.id })
+      .from(coplayLedgerEntries)
+      .where(eq(coplayLedgerEntries.orderNo, seedTx.orderNo))
+      .limit(1);
+    if (existing) continue;
+
+    const postings = calculateMultiPartySplit(seedTx.amountCents, seedTx.recipients);
+    for (const posting of postings) {
+      await db.insert(coplayLedgerEntries).values({
+        orderNo: seedTx.orderNo,
+        sourceType: seedTx.sourceType,
+        gameId: seedTx.gameId,
+        recipientRole: posting.recipientRole,
+        recipientId: posting.recipientId,
+        recipientName: posting.recipientName,
+        bps: posting.bps,
+        amountCents: posting.amountCents,
+        provider: seedTx.provider,
+        createdAt: now,
+      });
+    }
+  }
 }
 
 const isDirectRun =

@@ -564,6 +564,319 @@ export const auditLogs = sqliteTable("audit_logs", {
     .notNull(),
 });
 
+// ---------------------------------------------------------------------------
+// Phase 1–3 ArkheCoplay 共创飞轮、微付费收银台、多方基点账本与跨界 IP 赛事
+// ---------------------------------------------------------------------------
+
+export const gamePricing = sqliteTable("game_pricing", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  gameId: integer("game_id").notNull().unique(),
+  freeTrialSeconds: integer("free_trial_seconds").default(30).notNull(),
+  singleUnlockPriceCents: integer("single_unlock_price_cents").default(300).notNull(),
+  passIncluded: integer("pass_included", { mode: "boolean" }).default(true).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+export const coplaySubscriptions = sqliteTable(
+  "coplay_subscriptions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    planKey: text("plan_key").default("coplay_pass_monthly").notNull(),
+    status: text("status", { enum: ["active", "expired", "cancelled"] })
+      .default("active")
+      .notNull(),
+    priceCents: integer("price_cents").notNull(),
+    provider: text("provider").default("mock_instant").notNull(),
+    orderNo: text("order_no").notNull().unique(),
+    startsAt: integer("starts_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("coplay_sub_user_status_exp_idx").on(table.userId, table.status, table.expiresAt)],
+);
+
+export const coplayEntitlements = sqliteTable(
+  "coplay_entitlements",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    sourceType: text("source_type", {
+      enum: ["single_game", "crowdfund_pledge", "grant"],
+    }).notNull(),
+    orderNo: text("order_no").notNull(),
+    priceCents: integer("price_cents").default(0).notNull(),
+    provider: text("provider").default("mock_instant").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("coplay_entitlement_user_game_idx").on(table.userId, table.gameId),
+    index("coplay_entitlement_user_idx").on(table.userId),
+  ],
+);
+
+export const coplayCheckoutOrders = sqliteTable(
+  "coplay_checkout_orders",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderNo: text("order_no").notNull().unique(),
+    userId: integer("user_id").notNull(),
+    mode: text("mode", { enum: ["single_game", "monthly_pass"] }).notNull(),
+    gameId: integer("game_id"),
+    amountCents: integer("amount_cents").notNull(),
+    provider: text("provider").default("mock_instant").notNull(),
+    idempotencyKey: text("idempotency_key"),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+    postingsJson: text("postings_json", { mode: "json" })
+      .$type<
+        Array<{
+          recipientRole: "creator" | "partner" | "platform";
+          recipientId: number | null;
+          recipientName: string;
+          bps: number;
+          amountCents: number;
+        }>
+      >()
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("coplay_checkout_user_idem_idx").on(table.userId, table.idempotencyKey),
+    index("coplay_checkout_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export const coplayLedgerEntries = sqliteTable(
+  "coplay_ledger_entries",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderNo: text("order_no").notNull(),
+    sourceType: text("source_type", {
+      enum: ["single_game", "monthly_pass", "crowdfund_pledge", "contest_sponsor"],
+    }).notNull(),
+    gameId: integer("game_id"),
+    recipientRole: text("recipient_role", {
+      enum: ["creator", "partner", "platform"],
+    }).notNull(),
+    recipientId: integer("recipient_id"),
+    recipientName: text("recipient_name").notNull(),
+    bps: integer("bps").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    provider: text("provider").default("mock_instant").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("coplay_ledger_order_idx").on(table.orderNo),
+    index("coplay_ledger_game_created_idx").on(table.gameId, table.createdAt),
+    index("coplay_ledger_created_idx").on(table.createdAt),
+  ],
+);
+
+export const playtestReports = sqliteTable(
+  "playtest_reports",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    gameId: integer("game_id").notNull(),
+    testerId: integer("tester_id").notNull(),
+    sessionId: text("session_id"),
+    playedSeconds: integer("played_seconds").notNull(),
+    funScore: integer("fun_score").notNull(),
+    clarityScore: integer("clarity_score").notNull(),
+    difficultyScore: integer("difficulty_score").notNull(),
+    stabilityScore: integer("stability_score").notNull(),
+    verdict: text("verdict").notNull(),
+    annotationsJson: text("annotations_json", { mode: "json" })
+      .$type<Array<{ x: number; y: number; w: number; h: number; label: string }>>()
+      .notNull(),
+    screenshotDataUrl: text("screenshot_data_url"),
+    rewardPoints: integer("reward_points").default(25).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("playtest_reports_game_created_idx").on(table.gameId, table.createdAt),
+    index("playtest_reports_tester_game_idx").on(table.testerId, table.gameId),
+  ],
+);
+
+export const crowdfundCampaigns = sqliteTable(
+  "crowdfund_campaigns",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull().unique(),
+    gameId: integer("game_id").notNull(),
+    creatorId: integer("creator_id").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    goalCents: integer("goal_cents").notNull(),
+    raisedCents: integer("raised_cents").default(0).notNull(),
+    backerCount: integer("backer_count").default(0).notNull(),
+    status: text("status", { enum: ["active", "funded", "completed"] })
+      .default("active")
+      .notNull(),
+    tiersJson: text("tiers_json", { mode: "json" })
+      .$type<Array<{ key: string; title: string; amountCents: number; perk: string }>>()
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("crowdfund_campaigns_game_idx").on(table.gameId)],
+);
+
+export const crowdfundMilestones = sqliteTable(
+  "crowdfund_milestones",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    campaignId: integer("campaign_id").notNull(),
+    title: text("title").notNull(),
+    unlockPercent: integer("unlock_percent").notNull(),
+    status: text("status", { enum: ["locked", "unlocked", "delivered"] })
+      .default("locked")
+      .notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("crowdfund_milestones_campaign_idx").on(table.campaignId, table.sortOrder)],
+);
+
+export const crowdfundPledges = sqliteTable(
+  "crowdfund_pledges",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    campaignId: integer("campaign_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    backerId: integer("backer_id").notNull(),
+    tierKey: text("tier_key").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    note: text("note"),
+    orderNo: text("order_no").notNull().unique(),
+    provider: text("provider").default("mock_instant").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("crowdfund_pledges_campaign_idx").on(table.campaignId, table.createdAt),
+    index("crowdfund_pledges_backer_game_idx").on(table.backerId, table.gameId),
+  ],
+);
+
+export const partnerRoles = sqliteTable(
+  "partner_roles",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    seedKey: text("seed_key").unique(),
+    gameId: integer("game_id").notNull(),
+    creatorId: integer("creator_id").notNull(),
+    roleTitle: text("role_title").notNull(),
+    skills: text("skills").notNull(),
+    shareBps: integer("share_bps").notNull(),
+    commitment: text("commitment").notNull(),
+    status: text("status", { enum: ["open", "contracted", "closed"] })
+      .default("open")
+      .notNull(),
+    partnerUserId: integer("partner_user_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("partner_roles_game_status_idx").on(table.gameId, table.status)],
+);
+
+export const partnerApplications = sqliteTable(
+  "partner_applications",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    roleId: integer("role_id").notNull(),
+    applicantId: integer("applicant_id").notNull(),
+    pitch: text("pitch").notNull(),
+    portfolioUrl: text("portfolio_url"),
+    status: text("status", { enum: ["pending", "accepted", "rejected"] })
+      .default("pending")
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("partner_apps_role_applicant_idx").on(table.roleId, table.applicantId),
+    index("partner_apps_role_status_idx").on(table.roleId, table.status),
+  ],
+);
+
+export const brandContests = sqliteTable("brand_contests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  sponsorBrand: text("sponsor_brand").notNull(),
+  theme: text("theme").notNull(),
+  prizePoolCents: integer("prize_pool_cents").notNull(),
+  revenueShareBps: integer("revenue_share_bps").notNull(),
+  deadlineAt: integer("deadline_at", { mode: "timestamp_ms" }).notNull(),
+  status: text("status", { enum: ["open", "judging", "settled"] })
+    .default("open")
+    .notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .$defaultFn(() => new Date())
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+export const brandContestEntries = sqliteTable(
+  "brand_contest_entries",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    contestId: integer("contest_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    entrantId: integer("entrant_id").notNull(),
+    pitch: text("pitch").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("brand_contest_entries_contest_game_idx").on(table.contestId, table.gameId),
+    index("brand_contest_entries_contest_idx").on(table.contestId),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type PublicUser = Omit<User, "passwordHash">;
 export type InsertUser = typeof users.$inferInsert;
@@ -589,3 +902,16 @@ export type InteractionThread = typeof interactionThreads.$inferSelect;
 export type InteractionMessage = typeof interactionMessages.$inferSelect;
 export type FileAsset = typeof fileAssets.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
+export type GamePricing = typeof gamePricing.$inferSelect;
+export type CoplaySubscription = typeof coplaySubscriptions.$inferSelect;
+export type CoplayEntitlement = typeof coplayEntitlements.$inferSelect;
+export type CoplayCheckoutOrder = typeof coplayCheckoutOrders.$inferSelect;
+export type CoplayLedgerEntry = typeof coplayLedgerEntries.$inferSelect;
+export type PlaytestReport = typeof playtestReports.$inferSelect;
+export type CrowdfundCampaign = typeof crowdfundCampaigns.$inferSelect;
+export type CrowdfundMilestone = typeof crowdfundMilestones.$inferSelect;
+export type CrowdfundPledge = typeof crowdfundPledges.$inferSelect;
+export type PartnerRole = typeof partnerRoles.$inferSelect;
+export type PartnerApplication = typeof partnerApplications.$inferSelect;
+export type BrandContest = typeof brandContests.$inferSelect;
+export type BrandContestEntry = typeof brandContestEntries.$inferSelect;

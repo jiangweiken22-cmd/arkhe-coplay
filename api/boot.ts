@@ -15,6 +15,7 @@ import { authRoutes } from "./routes/auth";
 import { storageRoutes } from "./routes/storage";
 import { uploadRoutes } from "./routes/uploads";
 import { runtimeRoutes } from "./routes/runtime";
+import { coplayRoutes } from "./routes/coplay";
 import { ensureDevAccounts } from "./services/local-auth";
 
 bootstrapDatabase();
@@ -49,11 +50,13 @@ app.use("*", async (c, next) => {
 });
 
 app.use("/api/trpc/*", bodyLimit({ maxSize: 50 * 1024 * 1024 }));
+app.use("/api/coplay/*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 app.get(Paths.oauthCallback, createOAuthCallbackHandler());
 app.route("/api/auth", authRoutes);
 app.route("/api/storage", storageRoutes);
 app.route("/api/uploads", uploadRoutes);
 app.route("/api/runtime", runtimeRoutes);
+app.route("/api/coplay", coplayRoutes);
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
     endpoint: "/api/trpc",

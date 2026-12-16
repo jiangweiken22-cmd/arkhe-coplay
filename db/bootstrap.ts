@@ -370,6 +370,200 @@ const DDL_STATEMENTS: string[] = [
     \`detail\` text,
     \`created_at\` integer NOT NULL
   )`,
+
+  // Phase 1–3 ArkheCoplay 共创飞轮、微付费收银台、多方基点账本与跨界 IP 赛事
+  `CREATE TABLE IF NOT EXISTS \`game_pricing\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`free_trial_seconds\` integer DEFAULT 30 NOT NULL,
+    \`single_unlock_price_cents\` integer DEFAULT 300 NOT NULL,
+    \`pass_included\` integer DEFAULT 1 NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`game_pricing_game_id_unique\` ON \`game_pricing\` (\`game_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`coplay_subscriptions\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`user_id\` integer NOT NULL,
+    \`plan_key\` text DEFAULT 'coplay_pass_monthly' NOT NULL,
+    \`status\` text DEFAULT 'active' NOT NULL,
+    \`price_cents\` integer NOT NULL,
+    \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`order_no\` text NOT NULL,
+    \`starts_at\` integer NOT NULL,
+    \`expires_at\` integer NOT NULL,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`coplay_subscriptions_order_no_unique\` ON \`coplay_subscriptions\` (\`order_no\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_sub_user_status_exp_idx\` ON \`coplay_subscriptions\` (\`user_id\`, \`status\`, \`expires_at\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`coplay_entitlements\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`user_id\` integer NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`source_type\` text NOT NULL,
+    \`order_no\` text NOT NULL,
+    \`price_cents\` integer DEFAULT 0 NOT NULL,
+    \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`coplay_entitlement_user_game_idx\` ON \`coplay_entitlements\` (\`user_id\`, \`game_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_entitlement_user_idx\` ON \`coplay_entitlements\` (\`user_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`coplay_checkout_orders\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`order_no\` text NOT NULL,
+    \`user_id\` integer NOT NULL,
+    \`mode\` text NOT NULL,
+    \`game_id\` integer,
+    \`amount_cents\` integer NOT NULL,
+    \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`idempotency_key\` text,
+    \`expires_at\` integer,
+    \`postings_json\` text NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`coplay_checkout_orders_order_no_unique\` ON \`coplay_checkout_orders\` (\`order_no\`)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`coplay_checkout_user_idem_idx\` ON \`coplay_checkout_orders\` (\`user_id\`, \`idempotency_key\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_checkout_user_created_idx\` ON \`coplay_checkout_orders\` (\`user_id\`, \`created_at\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`coplay_ledger_entries\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`order_no\` text NOT NULL,
+    \`source_type\` text NOT NULL,
+    \`game_id\` integer,
+    \`recipient_role\` text NOT NULL,
+    \`recipient_id\` integer,
+    \`recipient_name\` text NOT NULL,
+    \`bps\` integer NOT NULL,
+    \`amount_cents\` integer NOT NULL,
+    \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_ledger_order_idx\` ON \`coplay_ledger_entries\` (\`order_no\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_ledger_game_created_idx\` ON \`coplay_ledger_entries\` (\`game_id\`, \`created_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_ledger_created_idx\` ON \`coplay_ledger_entries\` (\`created_at\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`playtest_reports\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`tester_id\` integer NOT NULL,
+    \`session_id\` text,
+    \`played_seconds\` integer NOT NULL,
+    \`fun_score\` integer NOT NULL,
+    \`clarity_score\` integer NOT NULL,
+    \`difficulty_score\` integer NOT NULL,
+    \`stability_score\` integer NOT NULL,
+    \`verdict\` text NOT NULL,
+    \`annotations_json\` text NOT NULL,
+    \`screenshot_data_url\` text,
+    \`reward_points\` integer DEFAULT 25 NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS \`playtest_reports_game_created_idx\` ON \`playtest_reports\` (\`game_id\`, \`created_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`playtest_reports_tester_game_idx\` ON \`playtest_reports\` (\`tester_id\`, \`game_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`crowdfund_campaigns\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`slug\` text NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`creator_id\` integer NOT NULL,
+    \`title\` text NOT NULL,
+    \`summary\` text NOT NULL,
+    \`goal_cents\` integer NOT NULL,
+    \`raised_cents\` integer DEFAULT 0 NOT NULL,
+    \`backer_count\` integer DEFAULT 0 NOT NULL,
+    \`status\` text DEFAULT 'active' NOT NULL,
+    \`tiers_json\` text NOT NULL,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`crowdfund_campaigns_slug_unique\` ON \`crowdfund_campaigns\` (\`slug\`)`,
+  `CREATE INDEX IF NOT EXISTS \`crowdfund_campaigns_game_idx\` ON \`crowdfund_campaigns\` (\`game_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`crowdfund_milestones\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`campaign_id\` integer NOT NULL,
+    \`title\` text NOT NULL,
+    \`unlock_percent\` integer NOT NULL,
+    \`status\` text DEFAULT 'locked' NOT NULL,
+    \`sort_order\` integer DEFAULT 0 NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS \`crowdfund_milestones_campaign_idx\` ON \`crowdfund_milestones\` (\`campaign_id\`, \`sort_order\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`crowdfund_pledges\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`campaign_id\` integer NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`backer_id\` integer NOT NULL,
+    \`tier_key\` text NOT NULL,
+    \`amount_cents\` integer NOT NULL,
+    \`note\` text,
+    \`order_no\` text NOT NULL,
+    \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`crowdfund_pledges_order_no_unique\` ON \`crowdfund_pledges\` (\`order_no\`)`,
+  `CREATE INDEX IF NOT EXISTS \`crowdfund_pledges_campaign_idx\` ON \`crowdfund_pledges\` (\`campaign_id\`, \`created_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`crowdfund_pledges_backer_game_idx\` ON \`crowdfund_pledges\` (\`backer_id\`, \`game_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`partner_roles\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`seed_key\` text,
+    \`game_id\` integer NOT NULL,
+    \`creator_id\` integer NOT NULL,
+    \`role_title\` text NOT NULL,
+    \`skills\` text NOT NULL,
+    \`share_bps\` integer NOT NULL,
+    \`commitment\` text NOT NULL,
+    \`status\` text DEFAULT 'open' NOT NULL,
+    \`partner_user_id\` integer,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`partner_roles_seed_key_unique\` ON \`partner_roles\` (\`seed_key\`)`,
+  `CREATE INDEX IF NOT EXISTS \`partner_roles_game_status_idx\` ON \`partner_roles\` (\`game_id\`, \`status\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`partner_applications\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`role_id\` integer NOT NULL,
+    \`applicant_id\` integer NOT NULL,
+    \`pitch\` text NOT NULL,
+    \`portfolio_url\` text,
+    \`status\` text DEFAULT 'pending' NOT NULL,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`partner_apps_role_applicant_idx\` ON \`partner_applications\` (\`role_id\`, \`applicant_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`partner_apps_role_status_idx\` ON \`partner_applications\` (\`role_id\`, \`status\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`brand_contests\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`slug\` text NOT NULL,
+    \`title\` text NOT NULL,
+    \`sponsor_brand\` text NOT NULL,
+    \`theme\` text NOT NULL,
+    \`prize_pool_cents\` integer NOT NULL,
+    \`revenue_share_bps\` integer NOT NULL,
+    \`deadline_at\` integer NOT NULL,
+    \`status\` text DEFAULT 'open' NOT NULL,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`brand_contests_slug_unique\` ON \`brand_contests\` (\`slug\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`brand_contest_entries\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`contest_id\` integer NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`entrant_id\` integer NOT NULL,
+    \`pitch\` text NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`brand_contest_entries_contest_game_idx\` ON \`brand_contest_entries\` (\`contest_id\`, \`game_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`brand_contest_entries_contest_idx\` ON \`brand_contest_entries\` (\`contest_id\`)`,
 ];
 
 function ensureUserColumns(sqlite: Database.Database): void {
