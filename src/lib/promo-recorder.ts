@@ -1,8 +1,12 @@
 /* ==========================================================================
    源创 · ArkheCoplay 浏览器原生 9:16 联名推广录屏切片引擎
    100% 纯浏览器原生 Web API（HTMLCanvasElement + captureStream + MediaRecorder）
+   内置纯 TS 标准可扫码 QR Code Model 2（V1–V6 ECC-L）+ 推广人 ref 归因链
    零第三方风险依赖（无 GPL/MPL/Remotion/ffmpeg-static）
    ========================================================================== */
+
+import { REF_QUERY_PARAM } from "@contracts/coplay";
+import { drawQrToCanvas, encodeQrMatrix } from "@/lib/qr-matrix";
 
 export const PROMO_WIDTH = 540;
 export const PROMO_HEIGHT = 960;
@@ -26,6 +30,8 @@ export interface PromoFrameDrawOptions {
   genre: string;
   slug: string;
   contentKind: "game" | "application";
+  origin?: string;
+  refCode?: string | null;
   sourceCanvas?: CanvasImageSource | null;
   coverImage?: CanvasImageSource | null;
   coverWidth?: number;
@@ -41,6 +47,7 @@ export interface SocialCopyPackInput {
   contentKind: "game" | "application";
   channel: SocialChannel;
   origin?: string;
+  refCode?: string | null;
 }
 
 export interface SocialCopyPack {
@@ -60,6 +67,28 @@ export interface RecordedPromoClip {
   extension: "mp4" | "webm";
   durationSeconds: number;
   usedLiveCanvas: boolean;
+}
+
+/**
+ * 构建带可选推广人 ref 归因参数的直达即玩链接
+ */
+export function buildPromoShareUrl(params: {
+  slug: string;
+  origin?: string;
+  from?: string;
+  refCode?: string | null;
+}): string {
+  const origin = (
+    params.origin ??
+    (typeof window !== "undefined" ? window.location.origin : "https://coplay.arkhe.app")
+  ).replace(/\/$/, "");
+  const from = params.from ?? "coplay_clip";
+  const base = `${origin}/?project=${encodeURIComponent(params.slug)}&from=${encodeURIComponent(from)}`;
+  const cleanRef = params.refCode?.trim();
+  if (cleanRef) {
+    return `${base}&${REF_QUERY_PARAM}=${encodeURIComponent(cleanRef)}`;
+  }
+  return base;
 }
 
 /**
@@ -97,8 +126,12 @@ export function selectSupportedRecorderMimeType(
  * 生成抖音 / 小红书 / B站 双发种草文案包与归因链接
  */
 export function generateSocialCopyPack(input: SocialCopyPackInput): SocialCopyPack {
-  const origin = (input.origin ?? (typeof window !== "undefined" ? window.location.origin : "https://coplay.arkhe.app")).replace(/\/$/, "");
-  const shareUrl = `${origin}/?project=${encodeURIComponent(input.slug)}&from=coplay_clip`;
+  const shareUrl = buildPromoShareUrl({
+    slug: input.slug,
+    origin: input.origin,
+    from: "coplay_clip",
+    refCode: input.refCode,
+  });
   const kindWord = input.contentKind === "application" ? "宝藏微应用" : "独立小游戏";
   const baseTags = ["#源创ArkheCoplay", "#刷到即玩", `#${input.genre.replace(/\s+/g, "")}`, "#独立游戏共创"];
 
@@ -185,12 +218,12 @@ function drawRoundedRect(
 
 /**
  * 绘制单帧 9:16 联名推广画面（支持纯 Canvas2D 与测试 Mock Context）
- * 最后 1.8 秒自动叠入「创作者 × 源创 · ArkheCoplay｜扫码/搜同款刷到即玩」联名片尾水印卡
+ * 最后 1.8 秒自动叠入「创作者 × 源创 · ArkheCoplay｜扫码/搜同款刷到即玩」联名片尾水印卡与真实可扫码 QR 码
  */
 export function drawPromoFrame(
   ctx: CanvasRenderingContext2D,
   options: PromoFrameDrawOptions,
-): { isOutro: boolean; outroAlpha: number } {
+): { isOutro: boolean; outroAlpha: number; shareUrl: string } {
   const {
     width,
     height,
@@ -202,12 +235,15 @@ export function drawPromoFrame(
     genre,
     slug,
     contentKind,
+    origin,
+    refCode,
     sourceCanvas,
     coverImage,
     coverWidth,
     coverHeight,
   } = options;
 
+  const shareUrl = buildPromoShareUrl({ slug, origin, from: "coplay_clip", refCode });
   const progress = Math.min(1, Math.max(0, elapsedSeconds / Math.max(0.1, totalDurationSeconds)));
   const remaining = Math.max(0, totalDurationSeconds - elapsedSeconds);
   const isOutro = remaining <= OUTRO_DURATION_SECONDS;
@@ -219,7 +255,6 @@ export function drawPromoFrame(
   ctx.fillStyle = "#111113";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle decorative terracotta radial glow
   const topH = Math.round(height * 0.13);
   const stageY = topH + 10;
   const stageH = Math.round(height * 0.65);
@@ -292,12 +327,11 @@ export function drawPromoFrame(
     }
   }
 
-  // Dynamic gameplay telemetry overlay when using fallback cover or subtle frame stamp
+  // Dynamic gameplay telemetry overlay when using fallback cover
   if (!drewLive) {
     ctx.fillStyle = "rgba(17, 17, 19, 0.34)";
     ctx.fillRect(stagePad, stageY, stageW, stageH);
 
-    // Animated telemetry waveform bars
     const bars = 24;
     const barBaseY = stageY + stageH - 36;
     const barStartX = stagePad + 24;
@@ -308,7 +342,6 @@ export function drawPromoFrame(
       ctx.fillRect(barStartX + i * barGap, barBaseY - h, Math.max(4, barGap - 5), h);
     }
 
-    // Dynamic highlight badge
     drawRoundedRect(ctx, stagePad + 20, stageY + 20, 176, 30, 8);
     ctx.fillStyle = "rgba(17, 17, 19, 0.78)";
     ctx.fill();
@@ -338,7 +371,6 @@ export function drawPromoFrame(
   ctx.font = "400 14px sans-serif";
   ctx.fillText(tagline.slice(0, 32), stagePad, footY + 46);
 
-  // Progress bar track
   const barY = height - 46;
   drawRoundedRect(ctx, stagePad, barY, stageW, 6, 3);
   ctx.fillStyle = "rgba(245, 243, 238, 0.16)";
@@ -350,9 +382,10 @@ export function drawPromoFrame(
 
   ctx.fillStyle = "#8F8C84";
   ctx.font = "500 11px monospace";
-  ctx.fillText(`ARKHE COPLAY · /?project=${slug}`, stagePad, height - 20);
+  const footerRefSuffix = refCode?.trim() ? ` · REF=${refCode.trim()}` : "";
+  ctx.fillText(`ARKHE COPLAY · /?project=${slug}${footerRefSuffix}`, stagePad, height - 20);
 
-  // 5. Final 1.8s Automatic Co-Branded Outro Watermark Card
+  // 5. Final 1.8s Automatic Co-Branded Outro Watermark Card with Real Scannable QR Code
   if (isOutro && outroAlpha > 0) {
     ctx.save();
     ctx.globalAlpha = outroAlpha;
@@ -361,7 +394,7 @@ export function drawPromoFrame(
     ctx.fillRect(0, 0, width, height);
 
     const cardW = width - stagePad * 2;
-    const cardH = 340;
+    const cardH = 368;
     const cardX = stagePad;
     const cardY = Math.round((height - cardH) / 2);
 
@@ -373,55 +406,70 @@ export function drawPromoFrame(
     ctx.stroke();
 
     // Terracotta top ribbon
-    drawRoundedRect(ctx, cardX + 24, cardY + 26, 170, 28, 6);
+    drawRoundedRect(ctx, cardX + 24, cardY + 24, 170, 28, 6);
     ctx.fillStyle = "#FBE9DC";
     ctx.fill();
     ctx.fillStyle = "#A84910";
     ctx.font = "700 12px monospace";
-    ctx.fillText("CO-BRANDED OUTRO", cardX + 36, cardY + 44);
+    ctx.fillText("CO-BRANDED OUTRO", cardX + 36, cardY + 42);
 
-    ctx.fillStyle = "#16161A";
-    ctx.font = "700 26px sans-serif";
-    ctx.fillText(`${creatorName} × 源创`, cardX + 24, cardY + 96);
-
-    ctx.fillStyle = "#D96B27";
-    ctx.font = "700 20px sans-serif";
-    ctx.fillText("ArkheCoplay｜扫码/搜同款刷到即玩", cardX + 24, cardY + 132);
-
-    ctx.fillStyle = "#55565E";
-    ctx.font = "500 14px sans-serif";
-    ctx.fillText(`作品：《${title.slice(0, 18)}》 · 零下载 30s 免费试玩`, cardX + 24, cardY + 168);
-
-    // Stylized scan code badge (deterministic geometric pattern)
-    const qrSize = 92;
-    const qrX = cardX + 24;
-    const qrY = cardY + 206;
-    drawRoundedRect(ctx, qrX, qrY, qrSize, qrSize, 10);
-    ctx.fillStyle = "#16161A";
-    ctx.fill();
-    ctx.fillStyle = "#FAF7F2";
-    for (let r = 0; r < 5; r += 1) {
-      for (let c = 0; c < 5; c += 1) {
-        if ((r + c * 2 + slug.length) % 2 === 0 || (r === 0 && c === 0) || (r === 4 && c === 4)) {
-          ctx.fillRect(qrX + 12 + c * 14, qrY + 12 + r * 14, 10, 10);
-        }
-      }
+    if (refCode?.trim()) {
+      drawRoundedRect(ctx, cardX + 206, cardY + 24, cardW - 230, 28, 6);
+      ctx.fillStyle = "#E4F2EA";
+      ctx.fill();
+      ctx.fillStyle = "#1F8A5B";
+      ctx.font = "700 11px monospace";
+      ctx.fillText(`带量 5% · ${refCode.trim().slice(0, 14)}`, cardX + 216, cardY + 42);
     }
 
     ctx.fillStyle = "#16161A";
+    ctx.font = "700 26px sans-serif";
+    ctx.fillText(`${creatorName} × 源创`, cardX + 24, cardY + 92);
+
+    ctx.fillStyle = "#D96B27";
+    ctx.font = "700 20px sans-serif";
+    ctx.fillText("ArkheCoplay｜扫码/搜同款刷到即玩", cardX + 24, cardY + 126);
+
+    ctx.fillStyle = "#55565E";
+    ctx.font = "500 14px sans-serif";
+    ctx.fillText(`作品：《${title.slice(0, 18)}》 · 零下载 30s 免费试玩`, cardX + 24, cardY + 160);
+
+    // Real scannable ISO/IEC 18004 QR Code (Model 2 V1–V6 Byte Mode ECC-L)
+    const qrSize = 128;
+    const qrX = cardX + 24;
+    const qrY = cardY + 196;
+    const qrMatrix = encodeQrMatrix(shareUrl, { truncate: true });
+    drawQrToCanvas(ctx, qrMatrix, qrX, qrY, qrSize, {
+      quietZoneModules: 2,
+      darkColor: "#16161A",
+      lightColor: "#FFFFFF",
+    });
+    ctx.strokeStyle = "#E3DDD3";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(qrX, qrY, qrSize, qrSize);
+
+    const textX = qrX + qrSize + 18;
+    ctx.fillStyle = "#16161A";
     ctx.font = "700 15px sans-serif";
-    ctx.fillText("搜索同款口令", qrX + qrSize + 18, qrY + 34);
+    ctx.fillText("扫码直达实机试玩", textX, qrY + 30);
     ctx.fillStyle = "#A84910";
     ctx.font = "700 14px monospace";
-    ctx.fillText(`#${slug}`, qrX + qrSize + 18, qrY + 60);
+    ctx.fillText(`#${slug}`, textX, qrY + 58);
+    ctx.fillStyle = "#55565E";
+    ctx.font = "500 12px sans-serif";
+    ctx.fillText(
+      refCode?.trim() ? "归因码已写入二维码（500 bps 分红）" : "打开浏览器即刻试玩 · 参与共创",
+      textX,
+      qrY + 86,
+    );
     ctx.fillStyle = "#6E6F76";
-    ctx.font = "400 12px sans-serif";
-    ctx.fillText("打开浏览器即刻试玩 · 参与三角色共创", qrX + qrSize + 18, qrY + 84);
+    ctx.font = "500 11px monospace";
+    ctx.fillText(`QR v${qrMatrix.version} · ECC-L`, textX, qrY + 112);
 
     ctx.restore();
   }
 
-  return { isOutro, outroAlpha };
+  return { isOutro, outroAlpha, shareUrl };
 }
 
 async function loadCoverImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
@@ -542,6 +590,55 @@ export function createIframeFrameBridge(
 }
 
 /**
+ * 单次抓拍活跃沙箱实机运行帧（优先同源 Canvas，否则跨沙箱 postMessage 请求 arkhe:capture-frame）
+ */
+export async function captureSingleSandboxFrame(
+  iframe: HTMLIFrameElement | null | undefined,
+  timeoutMs = 750,
+): Promise<string | null> {
+  if (!iframe) return null;
+  const directCanvas = tryFindIframeCanvas(iframe);
+  if (directCanvas) {
+    try {
+      const url = directCanvas.toDataURL("image/png");
+      if (url.startsWith("data:image/")) return url;
+    } catch {
+      // fall through to postMessage bridge
+    }
+  }
+
+  const iframeWin = iframe.contentWindow;
+  if (!iframeWin || typeof window === "undefined") return null;
+
+  return new Promise((resolve) => {
+    const requestId = `snap-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    let settled = false;
+    const finish = (value: string | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      resolve(value);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeWin) return;
+      const data = event.data as { type?: unknown; requestId?: unknown; dataUrl?: unknown } | null;
+      if (!data || typeof data !== "object" || data.type !== "arkhe:frame") return;
+      if (data.requestId !== undefined && data.requestId !== requestId) return;
+      const dataUrl = typeof data.dataUrl === "string" && data.dataUrl.startsWith("data:image/") ? data.dataUrl : null;
+      finish(dataUrl);
+    };
+    const timer = window.setTimeout(() => finish(null), timeoutMs);
+    window.addEventListener("message", onMessage);
+    try {
+      iframeWin.postMessage({ type: "arkhe:capture-frame", requestId }, "*");
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+/**
  * 启动浏览器原生 9:16 联名录屏（6~15秒），通过 canvas.captureStream(30) + MediaRecorder 输出本地视频 Blob
  */
 export function startPromoClipRecording(params: {
@@ -553,6 +650,8 @@ export function startPromoClipRecording(params: {
   genre: string;
   slug: string;
   contentKind: "game" | "application";
+  origin?: string;
+  refCode?: string | null;
   coverUrl?: string | null;
   iframe?: HTMLIFrameElement | null;
   onProgress?: (elapsed: number, total: number) => void;
@@ -647,6 +746,8 @@ export function startPromoClipRecording(params: {
           genre: params.genre,
           slug: params.slug,
           contentKind: params.contentKind,
+          origin: params.origin,
+          refCode: params.refCode,
           sourceCanvas: liveSource,
           coverImage: coverImg,
           coverWidth: coverImg?.naturalWidth,

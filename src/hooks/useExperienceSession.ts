@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { buildRefCode } from "@contracts/coplay";
 import { trpc } from "@/providers/trpc";
+import { useAuth } from "@/hooks/useAuth";
 import type { CatalogGame } from "@/lib/types";
 import { copyText } from "@/lib/format";
-import { playSessionId, sourceFromLocation } from "@/lib/session";
-import { buildFallbackAccess, useCoplayAccess } from "@/lib/coplay-client";
+import { getActiveRefCode, playSessionId, sourceFromLocation } from "@/lib/session";
+import { buildFallbackAccess, useCoplayAccess, useCoplayHub } from "@/lib/coplay-client";
+import { buildPromoShareUrl } from "@/lib/promo-recorder";
 
 export type VirtualInputAction = "up" | "down" | "left" | "right" | "action" | "secondary" | "pause";
 
@@ -28,11 +31,14 @@ export function useExperienceSession(game: CatalogGame, active = true) {
     setPaywallDismissed(false);
   }
 
+  const { user } = useAuth();
   const gameId = game.id;
   const sessionId = playSessionId(gameId);
   const isApplication = game.contentKind === "application";
+  const inboundRefCode = getActiveRefCode();
 
-  const accessQuery = useCoplayAccess(gameId, game.creatorName, active || launched, sessionId);
+  const accessQuery = useCoplayAccess(gameId, game.creatorName, active || launched, sessionId, inboundRefCode);
+  const hubQuery = useCoplayHub(undefined, Boolean(user) && active);
   const access = accessQuery.access ?? buildFallbackAccess(gameId, game.creatorName);
   const freeTrialSeconds = access.freeTrialSeconds ?? 30;
   const trialBlocked = launched && !access.unlocked && elapsed >= freeTrialSeconds;
@@ -160,19 +166,28 @@ export function useExperienceSession(game: CatalogGame, active = true) {
   }, [active, gameId, sessionId, startPending, sendStart, trackEvent]);
 
   const share = useCallback(async () => {
-    const url = `${window.location.origin}/?project=${encodeURIComponent(game.slug)}&from=share`;
+    const myRefCode = hubQuery.hub.mySummary.refCode ?? (user?.id ? buildRefCode(user.id, "share") : null);
+    const url = buildPromoShareUrl({
+      slug: game.slug,
+      from: "share",
+      refCode: myRefCode,
+    });
     try {
       if (navigator.share) {
         await navigator.share({ title: game.title, text: `${game.tagline}｜源创 · ArkheCoplay`, url });
       } else {
         await copyText(url);
-        toast.success("体验链接已复制");
+        toast.success(
+          myRefCode
+            ? `体验链接已复制（已绑定 5% 带量归因码 ${myRefCode}）`
+            : "体验链接已复制",
+        );
       }
       await sendEvent({ gameId, sessionId, source: source.current, type: "share", durationSeconds: elapsedRef.current });
     } catch (error) {
       if ((error as Error).name !== "AbortError") toast.error("分享未完成，请复制浏览器地址");
     }
-  }, [game, gameId, sendEvent, sessionId]);
+  }, [game, gameId, hubQuery.hub.mySummary.refCode, sendEvent, sessionId, user?.id]);
 
   const replay = useCallback(() => {
     setCompleted(false);
@@ -194,6 +209,16 @@ export function useExperienceSession(game: CatalogGame, active = true) {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
     win.postMessage({ type: "arkhe-input", action, pressed }, "*");
+  }, []);
+
+  const sendMute = useCallback((muted: boolean) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage({ type: "arkhe-mute", muted }, "*");
+    } catch {
+      // ignore sandbox postMessage error
+    }
   }, []);
 
   return {
@@ -221,6 +246,7 @@ export function useExperienceSession(game: CatalogGame, active = true) {
     paywallDismissed,
     setPaywallDismissed,
     sendVirtualInput,
+    sendMute,
   };
 }
 

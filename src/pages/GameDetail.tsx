@@ -14,8 +14,10 @@ import {
   Flag,
   Gamepad2,
   GitCommitHorizontal,
+  GitFork,
   Github,
   Handshake,
+  LoaderCircle,
   Monitor,
   Play,
   Scale,
@@ -24,6 +26,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { buildRefCode } from "@contracts/coplay";
 import { trpc } from "@/providers/trpc";
 import { useAuth } from "@/hooks/useAuth";
 import { LOGIN_PATH } from "@/const";
@@ -35,6 +38,8 @@ import { TrialPaywallModal } from "@/components/coplay/TrialPaywallModal";
 import { PromoClipDrawer } from "@/components/coplay/PromoClipDrawer";
 import { CoplayRoleDrawer, type CoplayRoleTab } from "@/components/coplay/CoplayRoleDrawer";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -53,9 +58,11 @@ import {
   unlockReasonLabel,
   useCoplayAccess,
   useCoplayHub,
+  useForkGame,
 } from "@/lib/coplay-client";
+import { buildPromoShareUrl } from "@/lib/promo-recorder";
 import { compactNumber, copyText, formatDate } from "@/lib/format";
-import { playSessionId, sourceFromLocation } from "@/lib/session";
+import { getActiveRefCode, playSessionId, sourceFromLocation } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { graphicsRequirement, useGraphicsCapability } from "@/hooks/useGraphicsCapability";
 
@@ -87,10 +94,20 @@ export default function GameDetail() {
   const [promoOpen, setPromoOpen] = useState(false);
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
   const [roleDrawerTab, setRoleDrawerTab] = useState<CoplayRoleTab>("playtester");
+  const [forkOpen, setForkOpen] = useState(false);
+  const [forkTitle, setForkTitle] = useState("");
+  const [forkTagline, setForkTagline] = useState("");
+  const [forkRemixNote, setForkRemixNote] = useState("");
+  const forkGame = useForkGame();
 
   const gameId = query.data?.game.id;
-  const accessQuery = useCoplayAccess(gameId, query.data?.game.creatorName, Boolean(gameId));
+  const activeRef = getActiveRefCode();
+  const accessQuery = useCoplayAccess(gameId, query.data?.game.creatorName, Boolean(gameId), undefined, activeRef);
   const hubQuery = useCoplayHub(gameId, Boolean(gameId));
+  const parentCatalogQuery = trpc.catalog.list.useQuery(
+    { sort: "new" },
+    { enabled: Boolean(query.data?.game.parentGameId), staleTime: 60_000 },
+  );
 
   const review = trpc.player.review.useMutation({
     onSuccess: async (result) => {
@@ -147,6 +164,9 @@ export default function GameDetail() {
   const access = accessQuery.access ?? buildFallbackAccess(game.id, game.creatorName);
   const gameCampaign = hubQuery.hub.campaigns.find((c) => c.gameId === game.id);
   const gameRoles = hubQuery.hub.partnerRoles.filter((r) => r.gameId === game.id);
+  const parentGame = game.parentGameId
+    ? (parentCatalogQuery.data ?? related).find((item) => item.id === game.parentGameId) ?? null
+    : null;
   const isApplication = game.contentKind === "application";
   const repositoryUrl = game.sourceUrl?.startsWith("https://github.com/") ? game.sourceUrl : null;
   const requireLogin = () => {
@@ -161,8 +181,46 @@ export default function GameDetail() {
     setRoleDrawerOpen(true);
   };
 
+  const openForkModal = () => {
+    if (requireLogin()) return;
+    setForkTitle(`${game.title} · Remix`);
+    setForkTagline(`基于《${game.title}》的二创迭代版本`);
+    setForkRemixNote("");
+    setForkOpen(true);
+  };
+
+  const handleForkSubmit = async () => {
+    if (requireLogin()) return;
+    if (forkTitle.trim().length < 2 || forkTagline.trim().length < 2 || forkRemixNote.trim().length < 4) {
+      toast.error("请填写新作品标题、一句话简介及至少 4 个字的二创改动说明");
+      return;
+    }
+    try {
+      const res = await forkGame.mutateAsync({
+        gameId: game.id,
+        title: forkTitle.trim(),
+        tagline: forkTagline.trim(),
+        remixNote: forkRemixNote.trim(),
+      });
+      toast.success(`二创分支《${forkTitle.trim()}》已创建！正在跳转至创作者工作台…`);
+      setForkOpen(false);
+      if (res.gameId) {
+        navigate(`/studio/games/${res.gameId}`);
+      } else if (res.slug) {
+        navigate(`/game/${res.slug}`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Fork 二创失败");
+    }
+  };
+
   const share = async () => {
-    const url = `${window.location.origin}/game/${game.slug}?from=share`;
+    const myRefCode = hubQuery.hub.mySummary.refCode ?? (user?.id ? buildRefCode(user.id, "detail") : null);
+    const url = buildPromoShareUrl({
+      slug: game.slug,
+      from: "share",
+      refCode: myRefCode,
+    });
     try {
       if (navigator.share) {
         await navigator.share({
@@ -172,7 +230,11 @@ export default function GameDetail() {
         });
       } else {
         await copyText(url);
-        toast.success("体验链接已复制");
+        toast.success(
+          myRefCode
+            ? `体验链接已复制（已绑定 5% 带量归因码 ${myRefCode}）`
+            : "体验链接已复制",
+        );
       }
       shareEvent.mutate({
         gameId: game.id,
@@ -248,6 +310,26 @@ export default function GameDetail() {
                   {game.seriesTitle} · 第 {game.episodeNo} 集
                 </Link>
               )}
+              {game.parentGameId && (
+                parentGame ? (
+                  <Link
+                    to={`/game/${parentGame.slug}`}
+                    data-testid="remix-lineage-badge"
+                    className="mono inline-flex items-center gap-1 rounded-[6px] border border-[#F3A46F]/55 bg-[#D96B27]/20 px-2.5 py-1 text-[10px] font-semibold text-[#F3A46F] hover:bg-[#D96B27] hover:text-white"
+                  >
+                    <GitFork className="size-3" />
+                    衍生自：{parentGame.title}
+                  </Link>
+                ) : (
+                  <span
+                    data-testid="remix-lineage-badge"
+                    className="mono inline-flex items-center gap-1 rounded-[6px] border border-[#F3A46F]/55 bg-[#D96B27]/20 px-2.5 py-1 text-[10px] font-semibold text-[#F3A46F]"
+                  >
+                    <GitFork className="size-3" />
+                    衍生自：原作 #{game.parentGameId}
+                  </span>
+                )
+              )}
             </div>
 
             <h1 className="display-title mt-5 text-4xl text-[#F5F3EE] sm:text-6xl lg:text-7xl">
@@ -294,6 +376,16 @@ export default function GameDetail() {
               >
                 <Film className="size-4 text-[#F3A46F]" />
                 一键录 9:16 联名片
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                data-testid="open-fork-dialog"
+                onClick={openForkModal}
+                className="h-12 rounded-[10px] border-white/25 bg-white/10 text-[#F5F3EE] hover:border-[#D96B27] hover:bg-white/15"
+              >
+                <GitFork className="size-4 text-[#F3A46F]" />
+                一键 Fork / Remix 二创
               </Button>
               <Button
                 variant="outline"
@@ -413,6 +505,18 @@ export default function GameDetail() {
               <p className="mt-5 whitespace-pre-wrap text-base leading-8 text-[#55565E]">
                 {game.description}
               </p>
+              {game.parentGameId && game.remixNote && (
+                <div
+                  data-testid="remix-note-card"
+                  className="mt-6 rounded-[12px] border border-[#F1C5A6] bg-[#FBE9DC]/55 p-4 text-sm text-[#16161A]"
+                >
+                  <p className="mono flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#A84910]">
+                    <GitFork className="size-3.5" />
+                    REMIX LINEAGE · 衍生血缘与二创改动说明
+                  </p>
+                  <p className="mt-2 leading-6 text-[#55565E]">{game.remixNote}</p>
+                </div>
+              )}
               <div className="mt-6 flex flex-wrap gap-2">
                 {game.tags
                   .split(/[,，]/)
@@ -764,6 +868,68 @@ export default function GameDetail() {
         initialTab={roleDrawerTab}
         sessionSeconds={access.playtestedSeconds}
       />
+
+      {/* Fork / Remix Dialog */}
+      <Dialog open={forkOpen} onOpenChange={setForkOpen}>
+        <DialogContent
+          data-surface="paper"
+          data-testid="fork-game-dialog"
+          className="rounded-[14px] border-[#E3DDD3] bg-[#FAF7F2] text-[#16161A] sm:max-w-lg"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-bold text-[#16161A]">
+              <GitFork className="size-5 text-[#D96B27]" />
+              基于《{game.title}》一键 Fork / Remix 二创
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-6 text-[#55565E]">
+              复制本作的基础配置与运行包版本作为起点，自动记录衍生血缘关系（<code className="mono">parentGameId</code>），创建后直接进入创作者工作台继续迭代。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-xs text-[#55565E]">新衍生作品标题</Label>
+              <Input
+                value={forkTitle}
+                onChange={(e) => setForkTitle(e.target.value)}
+                placeholder="例如：霓虹弹珠 · 赛博重力模式"
+                className="mt-1.5 h-10 rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF]"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-[#55565E]">一句话卖点</Label>
+              <Input
+                value={forkTagline}
+                onChange={(e) => setForkTagline(e.target.value)}
+                placeholder="说明你这一版最爽的玩法改动"
+                className="mt-1.5 h-10 rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF]"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-[#55565E]">二创改动说明（remixNote，将公开展示于作品血缘卡）</Label>
+              <Textarea
+                value={forkRemixNote}
+                onChange={(e) => setForkRemixNote(e.target.value)}
+                placeholder="例如：保留原作物理引擎，新增双倍重力关卡、全新像素皮肤与触控震动反馈…"
+                className="mt-1.5 min-h-24 rounded-[8px] border-[#C9C2B6] bg-[#FFFFFF]"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setForkOpen(false)}>
+              取消
+            </Button>
+            <Button
+              type="button"
+              disabled={forkGame.isPending}
+              onClick={() => void handleForkSubmit()}
+              className="rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B]"
+            >
+              {forkGame.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <GitFork className="size-4" />}
+              创建二创分支并进入 Studio
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

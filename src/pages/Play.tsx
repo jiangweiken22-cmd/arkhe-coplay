@@ -375,6 +375,7 @@ function PlaySurface({
         game={game}
         sessionSeconds={elapsed}
         sessionId={sessionId}
+        iframeRef={iframeRef}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { trpc } from "@/providers/trpc";
 import { GameForm } from "@/components/studio/GameForm";
 import { GameDevlogs } from "@/components/studio/GameDevlogs";
+import { PlaytestTicketsPanel } from "@/components/studio/PlaytestTicketsPanel";
 import { ErrorState, LoadingBlock, StatusBadge } from "@/components/PageStates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,11 @@ export default function GameEditor() {
     </div>
 
     <section className="section-space"><div className="mb-6 flex items-end justify-between"><div><p className="eyebrow">VERSION HISTORY / 版本记录</p><h2 className="mt-3 text-2xl font-bold">每一次上传都可追溯</h2></div><span className="mono text-xs text-neutral-600">{versions.data?.length ?? 0} BUILDS</span></div>{versions.isLoading ? <LoadingBlock /> : versions.data?.length ? <div className="overflow-x-auto border border-[#303030]"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-[#141414] text-xs text-neutral-500"><tr><th className="px-5 py-4 font-normal">版本</th><th className="px-5 py-4 font-normal">入口文件</th><th className="px-5 py-4 font-normal">大小</th><th className="px-5 py-4 font-normal">上传时间</th><th className="px-5 py-4 font-normal">说明</th></tr></thead><tbody>{versions.data.map(item => <tr key={item.id} className="border-t border-[#292929]"><td className="px-5 py-4"><span className="mono text-[#ee9833]">v{item.version}</span>{item.id === game.currentVersionId && <span className="ml-2 text-[10px] text-neutral-500">当前</span>}</td><td className="mono px-5 py-4 text-xs text-neutral-400">{item.entryFile}</td><td className="mono px-5 py-4 text-xs text-neutral-400">{compactNumber(Math.round(item.sizeBytes / 1024))} KB</td><td className="px-5 py-4 text-xs text-neutral-400">{formatDate(item.createdAt, true)}</td><td className="max-w-xs truncate px-5 py-4 text-xs text-neutral-500" title={item.changelog || ""}>{item.changelog || "—"}</td></tr>)}</tbody></table></div> : <div className="border border-dashed border-[#333] p-8 text-center text-sm text-neutral-500"><PackageCheck className="mx-auto mb-3 size-6" />还没有版本记录，上传第一个{packageLabel}后会显示在这里。</div>}</section>
+    <PlaytestTicketsPanel
+      gameId={game.id}
+      versions={versions.data?.map((item) => ({ id: item.id, version: item.version }))}
+      title={`《${game.title}》试玩官评测 & 迭代工单闭环`}
+    />
     <GameDevlogs gameId={game.id} gameTitle={game.title} />
     <section className="section-space border-t border-[#3a2929] pt-8"><p className="eyebrow text-red-300">DANGER ZONE</p><div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h2 className="font-semibold">归档作品</h2><p className="mt-2 text-sm text-neutral-500">归档后不再出现在开放体验区，历史数据和版本记录仍保留。</p></div><Dialog open={archiveOpen} onOpenChange={setArchiveOpen}><DialogTrigger asChild><Button variant="destructive">归档作品</Button></DialogTrigger><DialogContent className="rounded-none"><DialogHeader><DialogTitle>确认归档《{game.title}》？</DialogTitle><DialogDescription>玩家将无法继续打开该作品。你可以联系平台运营后续处理。</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setArchiveOpen(false)}>取消</Button><Button variant="destructive" disabled={archive.isPending} onClick={() => archive.mutate({ id: game.id })}>确认归档</Button></DialogFooter></DialogContent></Dialog></div></section>
   </div>;

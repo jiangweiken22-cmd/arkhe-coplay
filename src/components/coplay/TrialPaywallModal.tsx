@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Crown, LoaderCircle, Lock, ShieldCheck, Sparkles, Unlock } from "lucide-react";
+import { Check, Crown, LoaderCircle, Lock, Share2, ShieldCheck, Sparkles, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { LoginDialog } from "@/components/LoginDialog";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   COPLAY_PROVIDER_OPTIONS,
+  applyPromoterToSplitPreview,
   computeSplitAmounts,
   formatBps,
   formatCents,
@@ -20,14 +21,17 @@ import {
   useCoplayCheckout,
   type CoplayAccessResponse,
   type CoplayProvider,
+  type SplitRecipientRole,
 } from "@/lib/coplay-client";
+import { getActiveRefCode } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const ROLE_BAR_COLORS = {
+const ROLE_BAR_COLORS: Record<SplitRecipientRole, string> = {
   creator: "bg-[#D96B27]",
   partner: "bg-[#1F8A5B]",
+  promoter: "bg-[#C87D12]",
   platform: "bg-[#6E6F76]",
-} as const;
+};
 
 export function TrialPaywallModal({
   open,
@@ -52,12 +56,21 @@ export function TrialPaywallModal({
   const [loginOpen, setLoginOpen] = useState(false);
   const checkout = useCoplayCheckout();
 
+  const activeRef = open ? getActiveRefCode() : null;
+
   const amountCents =
     mode === "single_game" ? access.singleUnlockPriceCents : access.passMonthlyPriceCents;
 
+  const effectiveSplitPreview = useMemo(
+    () => applyPromoterToSplitPreview(access.splitPreview, activeRef, user?.id),
+    [access.splitPreview, activeRef, user?.id],
+  );
+
+  const hasPromoterSplit = effectiveSplitPreview.some((item) => item.role === "promoter");
+
   const splitBreakdown = useMemo(
-    () => computeSplitAmounts(amountCents, access.splitPreview),
-    [amountCents, access.splitPreview],
+    () => computeSplitAmounts(amountCents, effectiveSplitPreview),
+    [amountCents, effectiveSplitPreview],
   );
 
   const handleCheckout = async () => {
@@ -71,6 +84,7 @@ export function TrialPaywallModal({
         gameId,
         provider,
         idempotencyKey: `coplay-${mode}-${gameId}-${Date.now()}`,
+        ref: activeRef ?? undefined,
       });
       toast.success(
         mode === "monthly_pass"
@@ -103,12 +117,18 @@ export function TrialPaywallModal({
                 <span className="mono text-[10px] text-[#6E6F76]">
                   已试玩 {elapsedSeconds}s / {access.freeTrialSeconds}s
                 </span>
+                {hasPromoterSplit && activeRef && (
+                  <span className="mono inline-flex items-center gap-1 rounded-[6px] bg-[#FBF3DF] px-2 py-0.5 text-[10px] font-semibold text-[#9A6008]">
+                    <Share2 className="size-3" />
+                    推广归因 {activeRef}
+                  </span>
+                )}
               </div>
               <DialogTitle className="mt-2 text-2xl font-bold tracking-[-.03em] text-[#16161A]">
                 源创 · 30秒试玩墙与透明分账收银台
               </DialogTitle>
               <DialogDescription className="text-xs leading-6 text-[#55565E]">
-                你在《{gameTitle}》中的实时进度已完整保留。解锁后立即关闭试玩墙并无缝续玩，每一分钱均按 10000 基点实时写账拆给主创与开发搭子。
+                你在《{gameTitle}》中的实时进度已完整保留。解锁后立即关闭试玩墙并无缝续玩，每一分钱均按 10000 基点实时写账拆给主创、开发搭子、推广人与平台。
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -208,12 +228,12 @@ export function TrialPaywallModal({
               </div>
             </div>
 
-            {/* 10000 bps Transparent Revenue Split Preview Bar */}
+            {/* 10000 bps Transparent 4-Role Revenue Split Preview Bar */}
             <div className="rounded-[12px] border border-[#E3DDD3] bg-[#FFFFFF] p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-[#16161A]">
                   <Sparkles className="size-3.5 text-[#D96B27]" />
-                  本单透明 10000 基点实时分账预览
+                  本单透明 10000 基点实时分账预览{hasPromoterSplit ? "（含推广人流量红利）" : ""}
                 </p>
                 <span className="mono text-[11px] font-semibold text-[#A84910]">
                   合计 {formatCents(amountCents)}
@@ -242,7 +262,14 @@ export function TrialPaywallModal({
                     <div className="flex min-w-0 items-center gap-2">
                       <span className={cn("size-2.5 shrink-0 rounded-full", ROLE_BAR_COLORS[item.role])} />
                       <span className="truncate font-medium text-[#16161A]">{item.displayName}</span>
-                      <span className="mono rounded bg-[#F2EDE4] px-1.5 py-0.5 text-[9px] text-[#55565E]">
+                      <span
+                        className={cn(
+                          "mono rounded px-1.5 py-0.5 text-[9px]",
+                          item.role === "promoter"
+                            ? "bg-[#FBF3DF] font-semibold text-[#9A6008]"
+                            : "bg-[#F2EDE4] text-[#55565E]",
+                        )}
+                      >
                         {roleLabel(item.role)}
                       </span>
                     </div>
@@ -280,7 +307,7 @@ export function TrialPaywallModal({
               </Button>
               <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[#6E6F76]">
                 <ShieldCheck className="size-3.5 text-[#1F8A5B]" />
-                复式整数分账防丢分校验 · 解锁后可在任意设备继续体验
+                复式整数分账防丢分校验（主创 + 搭子 + 推广人 + 平台 = 10000 bps）
               </p>
             </div>
           </div>

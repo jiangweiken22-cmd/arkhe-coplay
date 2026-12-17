@@ -1,8 +1,10 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { Outlet, Route, Routes } from "react-router";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Outlet, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { AppShell, RequireAuth } from "@/components/AppShell";
 import Home from "@/pages/Home";
+import { postCoplayAttribution } from "@/lib/coplay-client";
+import { captureRefFromUrl } from "@/lib/session";
 
 const Login = lazy(() => import("@/pages/Login"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -44,9 +46,29 @@ function deferred(node: ReactNode) {
   );
 }
 
+function RefAttributionBridge() {
+  const location = useLocation();
+  const reportedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const captured = captureRefFromUrl(location.search);
+    if (!captured) return;
+    const dedupeKey = `${captured.ref}:${captured.source}`;
+    if (reportedRef.current === dedupeKey) return;
+    reportedRef.current = dedupeKey;
+    void postCoplayAttribution({
+      ref: captured.ref,
+      source: captured.source,
+    }).catch(() => undefined);
+  }, [location.search]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <>
+      <RefAttributionBridge />
       <Routes>
         <Route path="/login" element={deferred(<Login />)} />
         <Route path="/" element={<Home />} />

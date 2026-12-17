@@ -5,12 +5,14 @@ import {
   Download,
   Film,
   LoaderCircle,
+  QrCode,
   Send,
   Sparkles,
   Square,
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
+import { buildRefCode } from "@contracts/coplay";
 import { useAuth } from "@/hooks/useAuth";
 import { LoginDialog } from "@/components/LoginDialog";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { copyText } from "@/lib/format";
-import { useRegisterPromoClip } from "@/lib/coplay-client";
+import { useCoplayHub, useRegisterPromoClip } from "@/lib/coplay-client";
 import {
   PROMO_HEIGHT,
   PROMO_WIDTH,
@@ -34,6 +36,7 @@ import {
   type RecordedPromoClip,
   type SocialChannel,
 } from "@/lib/promo-recorder";
+import { encodeQrMatrix, qrMatrixToSvgDataUrl } from "@/lib/qr-matrix";
 import type { CatalogGame } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +72,13 @@ export function PromoClipDrawer({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<RecordPromoClipController | null>(null);
   const registerClip = useRegisterPromoClip();
+  const hubQuery = useCoplayHub(game.id, open && Boolean(user));
+
+  const activeRefCode = useMemo(() => {
+    if (hubQuery.hub.mySummary.refCode) return hubQuery.hub.mySummary.refCode;
+    if (user?.id) return buildRefCode(user.id, "clip");
+    return null;
+  }, [hubQuery.hub.mySummary.refCode, user?.id]);
 
   const copyPack = useMemo(
     () =>
@@ -80,9 +90,15 @@ export function PromoClipDrawer({
         genre: game.genre,
         contentKind: game.contentKind === "application" ? "application" : "game",
         channel,
+        refCode: activeRefCode,
       }),
-    [game.title, game.slug, game.tagline, game.creatorName, game.genre, game.contentKind, channel],
+    [game.title, game.slug, game.tagline, game.creatorName, game.genre, game.contentKind, channel, activeRefCode],
   );
+
+  const qrPreviewUrl = useMemo(() => {
+    const matrix = encodeQrMatrix(copyPack.shareUrl, { truncate: true });
+    return qrMatrixToSvgDataUrl(matrix, { quietZoneModules: 2, darkColor: "#16161A", lightColor: "#FFFFFF" });
+  }, [copyPack.shareUrl]);
 
   const [captionText, setCaptionText] = useState(copyPack.fullText);
 
@@ -114,6 +130,7 @@ export function PromoClipDrawer({
         genre: game.genre,
         slug: game.slug,
         contentKind: game.contentKind === "application" ? "application" : "game",
+        refCode: activeRefCode,
         coverImage: img ?? null,
         coverWidth: img?.naturalWidth,
         coverHeight: img?.naturalHeight,
@@ -130,7 +147,7 @@ export function PromoClipDrawer({
     return () => {
       cancelled = true;
     };
-  }, [open, recording, recorded, duration, game]);
+  }, [open, recording, recorded, duration, game, activeRefCode]);
 
   // Clean up object URL on unmount or re-record
   useEffect(() => {
@@ -166,6 +183,7 @@ export function PromoClipDrawer({
       genre: game.genre,
       slug: game.slug,
       contentKind: game.contentKind === "application" ? "application" : "game",
+      refCode: activeRefCode,
       coverUrl: game.coverUrl,
       iframe: iframeRef?.current ?? null,
       onProgress: (elapsed, total) => setProgress(Math.min(1, elapsed / total)),
@@ -176,7 +194,7 @@ export function PromoClipDrawer({
       const clip = await controller.promise;
       setRecorded(clip);
       toast.success(
-        `9:16 联名短片已合成（${clip.durationSeconds}s · .${clip.extension}），已自动叠入联名片尾水印卡`,
+        `9:16 联名短片已合成（${clip.durationSeconds}s · .${clip.extension}），片尾已嵌入真实可扫码二维码`,
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "浏览器原生录屏失败");
@@ -203,7 +221,11 @@ export function PromoClipDrawer({
   const handleCopyCaption = async () => {
     await copyText(captionText);
     setCopied(true);
-    toast.success("双发种草文案与归因链接已复制");
+    toast.success(
+      activeRefCode
+        ? `带量归因文案已复制（ref=${activeRefCode} · 5% 流量红利已绑定）`
+        : "双发种草文案与归因链接已复制",
+    );
     window.setTimeout(() => setCopied(false), 1800);
   };
 
@@ -243,14 +265,14 @@ export function PromoClipDrawer({
                   BROWSER NATIVE 9:16 RECORDER
                 </span>
                 <span className="mono rounded-[6px] bg-[#E4F2EA] px-2 py-0.5 text-[10px] font-medium text-[#1F8A5B]">
-                  100% 浏览器原生 · 零 GPL/Remotion 依赖
+                  100% 浏览器原生 · 真实可扫码 QR v1–v6
                 </span>
               </div>
               <DialogTitle className="mt-2 text-2xl font-bold text-[#16161A]">
                 一键录 9:16 联名推广片 ·《{game.title}》
               </DialogTitle>
               <DialogDescription className="text-xs leading-6 text-[#55565E]">
-                纯浏览器 Canvas2D + MediaRecorder 30fps 合成：顶部源创联名天头 + 中央实机/动态高光舞台 + 末 1.8 秒自动叠入「创作者 × 源创 · ArkheCoplay｜扫码/搜同款刷到即玩」片尾水印卡。
+                纯浏览器 Canvas2D + MediaRecorder 30fps 合成：末 1.8 秒自动叠入带真实可扫码 QR 码的「创作者 × 源创 · ArkheCoplay」片尾卡，自动写入你的带量归因码。
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -328,12 +350,39 @@ export function PromoClipDrawer({
               </div>
             </div>
 
-            {/* Right: Duration, Social Copy Pack & Distribution Hub Registration */}
-            <div className="space-y-5">
+            {/* Right: Attribution QR Banner, Duration, Social Copy Pack & Distribution Hub */}
+            <div className="space-y-4">
+              {/* Promoter 5% Attribution + Live Scannable QR Card */}
+              <div
+                data-testid="promo-attribution-banner"
+                className="flex items-center justify-between gap-4 rounded-[12px] border border-[#B5DFC9] bg-[#E4F2EA]/70 p-3.5"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F8A5B]">
+                    <QrCode className="size-3.5 shrink-0" />
+                    {activeRefCode
+                      ? "带量分红 5%（500 bps）归因链已绑定"
+                      : "登录后自动绑定带量分红 5%（500 bps）归因链"}
+                  </p>
+                  <p className="mono truncate text-[11px] text-[#16161A]">
+                    {activeRefCode ? `归因码：${activeRefCode} · ` : ""}
+                    {copyPack.shareUrl}
+                  </p>
+                  <p className="text-[11px] text-[#55565E]">
+                    右侧与片尾水印均采用纯 TS 标准 QR Code Model 2 矩阵，手机扫码直达本作并自动追踪 30 天归因分账。
+                  </p>
+                </div>
+                <img
+                  src={qrPreviewUrl}
+                  alt={`扫码试玩 ${game.title}`}
+                  className="size-20 shrink-0 rounded-[8px] border border-[#E3DDD3] bg-white p-1"
+                />
+              </div>
+
               {/* Duration Picker */}
               <div className="rounded-[12px] border border-[#E3DDD3] bg-[#FFFFFF] p-4">
                 <p className="mono text-[10px] font-semibold uppercase tracking-wider text-[#6E6F76]">
-                  1. 切片时长（末 1.8s 自动叠入联名片尾）
+                  1. 切片时长（末 1.8s 自动叠入真二维码联名片尾）
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {DURATIONS.map((sec) => (
@@ -383,7 +432,7 @@ export function PromoClipDrawer({
                 <Textarea
                   value={captionText}
                   onChange={(e) => setCaptionText(e.target.value)}
-                  className="mt-3 min-h-36 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2] text-xs leading-6 text-[#16161A]"
+                  className="mt-3 min-h-32 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2] text-xs leading-6 text-[#16161A]"
                 />
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -405,7 +454,7 @@ export function PromoClipDrawer({
                     className="rounded-[8px]"
                   >
                     {copied ? <Check className="size-3.5 text-[#1F8A5B]" /> : <Copy className="size-3.5" />}
-                    {copied ? "已复制" : "一键复制文案"}
+                    {copied ? "已复制" : "一键复制带量文案"}
                   </Button>
                 </div>
               </div>
@@ -419,7 +468,7 @@ export function PromoClipDrawer({
                       登记到源创创作者发行台
                     </p>
                     <p className="mt-1 text-xs text-[#55565E]">
-                      自动生成带来源归因的分享短链，记录外部社媒引流转化数据。
+                      自动生成带来源归因的分享短链，记录外部社媒引流转化与分红数据。
                     </p>
                   </div>
                   <Button

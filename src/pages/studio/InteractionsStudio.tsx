@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { ArrowUpRight, CheckCheck, MessageSquareReply, Radio, Search } from "lucide-react";
 import { trpc } from "@/providers/trpc";
 import { ConversationView } from "@/components/ConversationView";
+import { PlaytestTicketsPanel } from "@/components/studio/PlaytestTicketsPanel";
 import { EmptyState, ErrorState, LoadingBlock, Metric, PageHeading, StatusBadge } from "@/components/PageStates";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,5 +36,6 @@ export default function InteractionsStudio() {
       <aside className="border border-[#303030] bg-[#0c0c0c]"><div className="flex items-center justify-between border-b border-[#303030] p-4"><p className="eyebrow">INBOX / {visible.length} 条</p><MessageSquareReply className="size-4 text-[#ee9833]" /></div><div className="thin-scrollbar max-h-[680px] overflow-y-auto">{visible.map(thread => <div key={thread.id} className={cn("border-b border-[#292929] last:border-b-0", selectedId === thread.id && "bg-[#171d11]")}><button onClick={() => setParams({ thread: String(thread.id) })} className="w-full p-4 text-left hover:bg-[#141414] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ee9833]"><div className="flex flex-wrap items-center justify-between gap-2"><StatusBadge tone={thread.status === "open" ? "warning" : thread.status === "answered" ? "lime" : "neutral"}>{interactionStatusLabels[thread.status]}</StatusBadge><span className="mono text-[9px] text-neutral-600">{formatDate(thread.lastMessageAt, true)}</span></div><h2 className="mt-3 line-clamp-2 text-sm font-semibold">{thread.title}</h2><p className="mt-2 text-xs text-neutral-500">{thread.playerName} · {thread.targetTitle}</p><p className="mt-3 line-clamp-2 text-xs leading-5 text-neutral-600">{thread.preview}</p><p className="mono mt-3 text-[9px] text-neutral-600">{thread.messageCount} 条消息</p></button>{thread.targetSlug && <Link to={`/game/${thread.targetSlug}`} className="mx-4 mb-4 flex items-center gap-1 text-[10px] text-neutral-500 hover:text-[#ee9833]">查看公开内容<ArrowUpRight className="size-3" /></Link>}</div>)}</div></aside>
       <div><ConversationView threadId={selectedId} /><div className="mt-4 flex items-start gap-3 text-xs leading-6 text-neutral-600"><CheckCheck className="mt-1 size-4 shrink-0 text-[#ee9833]" /><p>只有发起玩家和你可以回复当前对话，其他登录用户仅可阅读。首次回复每个话题获得 4 积分，重复回复不会重复加分。</p></div></div>
     </div>}
+    <PlaytestTicketsPanel title="试玩官 60s 评测收件箱 & 迭代工单" />
   </div>;
 }

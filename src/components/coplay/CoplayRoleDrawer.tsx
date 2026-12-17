@@ -42,6 +42,7 @@ import {
   type CoplayProvider,
   type PlaytestAnnotation,
 } from "@/lib/coplay-client";
+import { getActiveRefCode } from "@/lib/session";
 import type { CatalogGame } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ export function CoplayRoleDrawer({
   initialTab = "playtester",
   sessionSeconds = 0,
   sessionId,
+  iframeRef,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -61,6 +63,7 @@ export function CoplayRoleDrawer({
   initialTab?: CoplayRoleTab;
   sessionSeconds?: number;
   sessionId?: string;
+  iframeRef?: React.RefObject<HTMLIFrameElement | null>;
 }) {
   const { user } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -189,6 +192,7 @@ export function CoplayRoleDrawer({
         amountCents,
         note: pledgeNote.trim() || undefined,
         provider,
+        ref: getActiveRefCode() ?? undefined,
       });
       toast.success(
         `众筹支持成功（单号 ${res.orderNo}）！${res.gameUnlocked ? "本作已为你自动免试玩墙解锁！" : ""}`,
@@ -357,6 +361,7 @@ export function CoplayRoleDrawer({
                   annotations={annotations}
                   onChange={setAnnotations}
                   onSnapshotChange={setScreenshotDataUrl}
+                  iframeRef={iframeRef}
                 />
 
                 {/* 4-dimension scores + verdict */}

@@ -2,21 +2,28 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   Award,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   Coins,
+  Copy,
   Crown,
   Flame,
+  Gift,
   Handshake,
   LoaderCircle,
   Lock,
   Play,
   Plus,
   ReceiptText,
+  Share2,
+  ShieldAlert,
   Sparkles,
   Trophy,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { buildRefCode } from "@contracts/coplay";
 import { trpc } from "@/providers/trpc";
 import { useAuth } from "@/hooks/useAuth";
 import { LoginDialog } from "@/components/LoginDialog";
@@ -31,21 +38,28 @@ import {
   formatBps,
   formatCents,
   roleLabel,
+  settlementStatusLabel,
   sourceTypeLabel,
   useApplyPartnerRole,
   useCampaignPledge,
   useCoplayHub,
+  useCreateCampaign,
   useCreatePartnerRole,
   useDecidePartnerApplication,
+  useDeliverMilestone,
   useEnterContest,
+  useRedeemPoints,
+  useSettleLedger,
   useSubmitPlaytestReport,
   type CoplayProvider,
   type PlaytestAnnotation,
 } from "@/lib/coplay-client";
-import { compactNumber, formatDate } from "@/lib/format";
+import { buildPromoShareUrl } from "@/lib/promo-recorder";
+import { compactNumber, copyText, formatDate } from "@/lib/format";
+import { getActiveRefCode } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-type HubTab = "playtester" | "backer" | "partner" | "ip";
+type HubTab = "playtester" | "backer" | "partner" | "ip" | "traffic";
 
 export default function CoplayHub() {
   const { user } = useAuth();
@@ -71,7 +85,26 @@ export default function CoplayHub() {
   // Backer state
   const [provider, setProvider] = useState<CoplayProvider>("mock_instant");
   const [pledgeNotes, setPledgeNotes] = useState<Record<number, string>>({});
+  const [showCreateCampaign, setShowCreateCampaign] = useState(false);
+  const [campGameId, setCampGameId] = useState("");
+  const [campTitle, setCampTitle] = useState("");
+  const [campSummary, setCampSummary] = useState("");
+  const [campGoalYuan, setCampGoalYuan] = useState("2000");
+  const [campMs1, setCampMs1] = useState("核心关卡与手感打磨版");
+  const [campMs2, setCampMs2] = useState("新增 Boss 战与排行榜");
+  const [campMs3, setCampMs3] = useState("完整版上线与联名皮肤包");
+  const [deliveringMilestoneId, setDeliveringMilestoneId] = useState<number | null>(null);
+  const [deliveryNoteInput, setDeliveryNoteInput] = useState("");
   const pledgeMutation = useCampaignPledge();
+  const createCampaign = useCreateCampaign();
+  const deliverMilestone = useDeliverMilestone();
+
+  // Traffic pool & point redemption & ledger settlement state
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [copiedPoolSlug, setCopiedPoolSlug] = useState<string | null>(null);
+  const [redeemGameId, setRedeemGameId] = useState<string>("");
+  const redeemPoints = useRedeemPoints();
+  const settleLedger = useSettleLedger();
 
   // Partner state
   const [newRoleGameId, setNewRoleGameId] = useState<string>("");
@@ -146,6 +179,119 @@ export default function CoplayHub() {
     }
   };
 
+  const myRefCode = useMemo(
+    () => hub.mySummary.refCode ?? (user?.id ? buildRefCode(user.id, "hub") : null),
+    [hub.mySummary.refCode, user?.id],
+  );
+  const activeInboundRef = getActiveRefCode();
+
+  const handleCopyMyRefLink = async () => {
+    if (!requireAuth() || !myRefCode) return;
+    const url = `${window.location.origin}/?from=share&ref=${encodeURIComponent(myRefCode)}`;
+    await copyText(url);
+    setCopiedRef(true);
+    toast.success(`我的带量归因链接已复制（${myRefCode} · 实时享 5% 流量红利）`);
+    window.setTimeout(() => setCopiedRef(false), 1800);
+  };
+
+  const handleCopyTrafficLink = async (slug: string, title: string) => {
+    const url = buildPromoShareUrl({
+      slug,
+      from: "coplay_clip",
+      refCode: myRefCode,
+    });
+    await copyText(url);
+    setCopiedPoolSlug(slug);
+    toast.success(
+      myRefCode
+        ? `《${title}》带量互推链已复制（已绑定 ${myRefCode} · 5% 分红）`
+        : `《${title}》试玩链已复制（登录后自动绑定 5% 带量归因码）`,
+    );
+    window.setTimeout(() => setCopiedPoolSlug(null), 1800);
+  };
+
+  const handleCreateCampaign = async () => {
+    if (!requireAuth()) return;
+    const gameId = Number(campGameId || myGames[0]?.id || 0);
+    const goalYuan = Number(campGoalYuan);
+    if (!gameId) {
+      toast.error("请先选择名下作品");
+      return;
+    }
+    if (campTitle.trim().length < 2 || campSummary.trim().length < 4 || !Number.isFinite(goalYuan) || goalYuan < 1) {
+      toast.error("请完整填写众筹标题、说明与有效目标金额");
+      return;
+    }
+    try {
+      await createCampaign.mutateAsync({
+        gameId,
+        title: campTitle.trim(),
+        summary: campSummary.trim(),
+        goalCents: Math.round(goalYuan * 100),
+        tiers: [
+          { key: "supporter", title: "早鸟共创者", amountCents: 1800, perk: "免试玩墙永久畅玩 + 鸣谢名单" },
+          { key: "guild", title: "进阶赞助人", amountCents: 6800, perk: "免试玩墙 + 专属联名徽章 + 内测分支" },
+          { key: "patron", title: "联合出品席位", amountCents: 18800, perk: "全套权益 + 参与下版关卡共创投票" },
+        ],
+        milestones: [
+          { title: campMs1.trim() || "阶段一：核心玩法优化", unlockPercent: 30 },
+          { title: campMs2.trim() || "阶段二：内容扩充版本", unlockPercent: 60 },
+          { title: campMs3.trim() || "阶段三：正式完整版交付", unlockPercent: 100 },
+        ],
+      });
+      toast.success("新里程碑众筹计划已发布！");
+      setCampTitle("");
+      setCampSummary("");
+      setShowCreateCampaign(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "发起众筹失败");
+    }
+  };
+
+  const handleDeliverMilestone = async (milestoneId: number) => {
+    if (!requireAuth()) return;
+    if (deliveryNoteInput.trim().length < 4) {
+      toast.error("请填写至少 4 个字的里程碑交付说明");
+      return;
+    }
+    try {
+      await deliverMilestone.mutateAsync({
+        milestoneId,
+        deliveryNote: deliveryNoteInput.trim(),
+      });
+      toast.success("里程碑已标记为已交付，交付说明已公开透明展示！");
+      setDeliveringMilestoneId(null);
+      setDeliveryNoteInput("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "标记交付失败");
+    }
+  };
+
+  const handleRedeemPoints = async (rewardKey: string, rewardTitle: string) => {
+    if (!requireAuth()) return;
+    const needsGame = rewardKey === "trial_extend_10m" || rewardKey === "single_unlock_voucher";
+    const selectedGameId = Number(redeemGameId || games[0]?.id || 0);
+    try {
+      const res = await redeemPoints.mutateAsync({
+        rewardKey,
+        gameId: needsGame && selectedGameId > 0 ? selectedGameId : undefined,
+      });
+      toast.success(res.message || `已成功兑换「${rewardTitle}」！`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "积分兑换失败");
+    }
+  };
+
+  const handleSettleLedger = async (entryId: number, status: "reconciled" | "paid") => {
+    if (!requireAuth()) return;
+    try {
+      await settleLedger.mutateAsync({ entryId, status });
+      toast.success(status === "paid" ? "已标记为已打款" : "已标记为已对账");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "更新结算状态失败");
+    }
+  };
+
   const handlePledge = async (campaignId: number, tierKey: string, amountCents: number) => {
     if (!requireAuth()) return;
     try {
@@ -155,6 +301,7 @@ export default function CoplayHub() {
         amountCents,
         note: pledgeNotes[campaignId]?.trim() || undefined,
         provider,
+        ref: activeInboundRef ?? undefined,
       });
       toast.success(
         `众筹支持成功（单号 ${res.orderNo}）！${res.gameUnlocked ? "该作品已为你自动解锁免试玩墙！" : ""}`,
@@ -296,11 +443,65 @@ export default function CoplayHub() {
         </div>
 
         <div className="rounded-[12px] border border-[#E3DDD3] bg-[#FFFFFF] p-4">
-          <p className="mono text-[10px] uppercase tracking-wider text-[#6E6F76]">透明分账流水</p>
-          <p className="mono mt-2 text-2xl font-bold text-[#16161A]">
-            {hub.ledgerEntries.length}
+          <p className="mono text-[10px] uppercase tracking-wider text-[#6E6F76]">我的积分余额</p>
+          <p className="mono mt-2 text-2xl font-bold text-[#D96B27]" data-testid="hub-point-balance">
+            {hub.mySummary.pointBalance}
           </p>
-          <p className="mt-1 text-[11px] text-[#55565E]">每笔消费全链路基点公开可查</p>
+          <button
+            type="button"
+            onClick={() => setTab("traffic")}
+            className="mt-1 text-[11px] font-semibold text-[#A84910] hover:underline"
+          >
+            兑换解锁券 / 日卡 →
+          </button>
+        </div>
+      </section>
+
+      {/* Personal Promoter Attribution & Traffic Dividend Strip */}
+      <section
+        data-testid="hub-promoter-strip"
+        className="grid gap-4 rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF] p-5 lg:grid-cols-[1.35fr_0.65fr_0.65fr]"
+      >
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <p className="mono flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#A84910]">
+              <Share2 className="size-3.5" />
+              我的推广归因码（带量实时分红 5% / 500 bps）
+            </p>
+            <p className="mono mt-1.5 truncate text-lg font-bold text-[#16161A]" data-testid="my-ref-code">
+              {myRefCode ?? "登录后自动生成专属归因码"}
+            </p>
+            <p className="mt-1 text-xs text-[#55565E]">
+              带量链接与 9:16 推广片二维码自动写入此归因码，30 天窗口内单作解锁/月卡/众筹实时分润。
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="copy-my-ref-link"
+            onClick={() => void handleCopyMyRefLink()}
+            className="h-10 shrink-0 rounded-[10px] border-[#D96B27]/50 bg-[#FBE9DC]/50 text-xs font-semibold text-[#A84910] hover:bg-[#D96B27] hover:text-white"
+          >
+            {copiedRef ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copiedRef ? "已复制带量链" : "一键复制带量链接"}
+          </Button>
+        </div>
+
+        <div className="rounded-[10px] border border-[#E3DDD3] bg-[#FAF7F2] px-4 py-3">
+          <p className="mono text-[10px] uppercase tracking-wider text-[#6E6F76]">推广流量红利入账</p>
+          <p className="mono mt-1.5 text-2xl font-bold text-[#1F8A5B]" data-testid="promoter-earned-cents">
+            {formatCents(hub.mySummary.promoterEarnedCents)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#55565E]">4 角色复式账本实时入账</p>
+        </div>
+
+        <div className="rounded-[10px] border border-[#E3DDD3] bg-[#FAF7F2] px-4 py-3">
+          <p className="mono text-[10px] uppercase tracking-wider text-[#6E6F76]">邀请拉新人数</p>
+          <p className="mono mt-1.5 flex items-baseline gap-1.5 text-2xl font-bold text-[#16161A]" data-testid="invited-player-count">
+            {hub.mySummary.invitedPlayerCount}
+            <span className="text-xs font-normal text-[#6E6F76]">位玩家</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#55565E]">有效带量体验玩家统计</p>
         </div>
       </section>
 
@@ -311,6 +512,7 @@ export default function CoplayHub() {
           { id: "backer" as const, label: "② 里程碑众筹者", icon: Coins },
           { id: "partner" as const, label: "③ 开发搭子（10000 bps 分成契约）", icon: Handshake },
           { id: "ip" as const, label: "④ IP 赛马榜 · 联名赛事 · 分账账本", icon: Trophy },
+          { id: "traffic" as const, label: "⑤ 共享流量互推池 & 积分兑换", icon: Gift },
         ].map((item) => (
           <button
             key={item.id}
@@ -550,9 +752,14 @@ export default function CoplayHub() {
               <p className="text-sm font-semibold text-[#16161A]">众筹支付与实时基点分账通道</p>
               <p className="text-xs text-[#55565E]">
                 支持任意档位即可自动免除对应作品的 30 秒试玩墙，并解锁对应里程碑共创权益。
+                {activeInboundRef && (
+                  <span className="mono ml-2 rounded bg-[#FBF3DF] px-1.5 py-0.5 text-[10px] font-semibold text-[#9A6008]">
+                    当前携带推广归因 {activeInboundRef}
+                  </span>
+                )}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {COPLAY_PROVIDER_OPTIONS.map((p) => (
                 <button
                   key={p.value}
@@ -568,8 +775,125 @@ export default function CoplayHub() {
                   {p.shortLabel}
                 </button>
               ))}
+              <Button
+                type="button"
+                size="sm"
+                data-testid="toggle-create-campaign"
+                onClick={() => {
+                  if (!requireAuth()) return;
+                  setShowCreateCampaign((v) => !v);
+                }}
+                className="rounded-[8px] bg-[#16161A] text-white hover:bg-[#2E2E34]"
+              >
+                <Plus className="size-3.5" />
+                {showCreateCampaign ? "收起发起表单" : "创作者发起新众筹"}
+              </Button>
             </div>
           </div>
+
+          {showCreateCampaign && (
+            <div
+              data-testid="create-campaign-form"
+              className="space-y-4 rounded-[14px] border border-[#D96B27]/40 bg-[#FFFFFF] p-6"
+            >
+              <div>
+                <p className="eyebrow">LAUNCH MILESTONE CAMPAIGN</p>
+                <h2 className="mt-1 text-xl font-bold text-[#16161A]">为名下作品发起新里程碑众筹</h2>
+                <p className="mt-1 text-xs text-[#55565E]">
+                  默认配置早鸟（¥18）、进阶（¥68）、联合出品（¥188）3 档阶梯回报，并绑定 30% / 60% / 100% 里程碑解锁节点。
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label className="text-xs text-[#55565E]">关联作品</Label>
+                  <select
+                    value={campGameId || String(myGames[0]?.id ?? "")}
+                    onChange={(e) => setCampGameId(e.target.value)}
+                    className="mt-1.5 h-10 w-full rounded-[8px] border border-[#C9C2B6] bg-[#FAF7F2] px-3 text-sm text-[#16161A]"
+                  >
+                    {myGames.length === 0 ? (
+                      <option value="">当前账号名下暂无作品</option>
+                    ) : (
+                      myGames.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.title}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-xs text-[#55565E]">众筹目标（元）</Label>
+                  <Input
+                    type="number"
+                    min={10}
+                    step={100}
+                    value={campGoalYuan}
+                    onChange={(e) => setCampGoalYuan(e.target.value)}
+                    className="mt-1.5 h-10 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label className="text-xs text-[#55565E]">众筹主题标题</Label>
+                  <Input
+                    value={campTitle}
+                    onChange={(e) => setCampTitle(e.target.value)}
+                    placeholder="例如：第 2 章星际Boss战与双人联机模式共创计划"
+                    className="mt-1.5 h-10 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label className="text-xs text-[#55565E]">众筹资金用途与迭代路线</Label>
+                  <Textarea
+                    value={campSummary}
+                    onChange={(e) => setCampSummary(e.target.value)}
+                    placeholder="清楚告知支持者资金将用于哪些美术、关卡、音效或服务器扩充…"
+                    className="mt-1.5 min-h-24 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2]"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-3 md:grid-cols-3">
+                <div>
+                  <Label className="text-xs text-[#55565E]">30% 里程碑交付目标</Label>
+                  <Input
+                    value={campMs1}
+                    onChange={(e) => setCampMs1(e.target.value)}
+                    className="mt-1.5 h-9 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2] text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-[#55565E]">60% 里程碑交付目标</Label>
+                  <Input
+                    value={campMs2}
+                    onChange={(e) => setCampMs2(e.target.value)}
+                    className="mt-1.5 h-9 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2] text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-[#55565E]">100% 里程碑交付目标</Label>
+                  <Input
+                    value={campMs3}
+                    onChange={(e) => setCampMs3(e.target.value)}
+                    className="mt-1.5 h-9 rounded-[8px] border-[#C9C2B6] bg-[#FAF7F2] text-xs"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setShowCreateCampaign(false)}>
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  disabled={createCampaign.isPending}
+                  onClick={() => void handleCreateCampaign()}
+                  className="rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B]"
+                >
+                  {createCampaign.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                  发布里程碑众筹
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-6">
             {hub.campaigns.map((camp) => {
@@ -612,39 +936,110 @@ export default function CoplayHub() {
 
                   {/* Milestones Stepper */}
                   <div className="grid gap-3 md:grid-cols-3">
-                    {camp.milestones.map((ms) => (
-                      <div
-                        key={ms.id}
-                        className={cn(
-                          "rounded-[10px] border p-3.5",
-                          ms.status === "delivered"
-                            ? "border-[#B5DFC9] bg-[#E4F2EA]/75"
-                            : ms.status === "unlocked"
-                              ? "border-[#F1C5A6] bg-[#FBE9DC]/65"
-                              : "border-[#E3DDD3] bg-[#FAF7F2]",
-                        )}
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="mono font-semibold text-[#55565E]">{ms.unlockPercent}% 里程碑</span>
-                          <StatusBadge
-                            tone={
-                              ms.status === "delivered"
-                                ? "verified"
-                                : ms.status === "unlocked"
-                                  ? "lime"
-                                  : "neutral"
-                            }
-                          >
-                            {ms.status === "delivered"
-                              ? "已交付"
+                    {camp.milestones.map((ms) => {
+                      const canDeliver =
+                        ms.status === "unlocked" &&
+                        Boolean(user && (user.id === camp.creatorId || user.role === "admin"));
+                      return (
+                        <div
+                          key={ms.id}
+                          className={cn(
+                            "flex flex-col justify-between gap-2 rounded-[10px] border p-3.5",
+                            ms.status === "delivered"
+                              ? "border-[#B5DFC9] bg-[#E4F2EA]/75"
                               : ms.status === "unlocked"
-                                ? "已解锁"
-                                : "锁定中"}
-                          </StatusBadge>
+                                ? "border-[#F1C5A6] bg-[#FBE9DC]/65"
+                                : "border-[#E3DDD3] bg-[#FAF7F2]",
+                          )}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="mono font-semibold text-[#55565E]">{ms.unlockPercent}% 里程碑</span>
+                              <StatusBadge
+                                tone={
+                                  ms.status === "delivered"
+                                    ? "verified"
+                                    : ms.status === "unlocked"
+                                      ? "lime"
+                                      : "neutral"
+                                }
+                              >
+                                {ms.status === "delivered"
+                                  ? "已交付"
+                                  : ms.status === "unlocked"
+                                    ? "已解锁"
+                                    : "锁定中"}
+                              </StatusBadge>
+                            </div>
+                            <p className="mt-2 text-sm font-semibold text-[#16161A]">{ms.title}</p>
+                            {ms.deliveryNote && (
+                              <div className="mt-2 rounded-[6px] border border-[#B5DFC9] bg-[#FFFFFF]/80 px-2.5 py-1.5 text-[11px] leading-5 text-[#16161A]">
+                                <span className="font-semibold text-[#1F8A5B]">交付说明：</span>
+                                {ms.deliveryNote}
+                                {ms.deliveredAt && (
+                                  <span className="mono ml-1.5 text-[10px] text-[#6E6F76]">
+                                    ({formatDate(new Date(ms.deliveredAt))})
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {canDeliver && (
+                            <div className="pt-1">
+                              {deliveringMilestoneId === ms.id ? (
+                                <div className="space-y-2 rounded-[8px] border border-[#E3DDD3] bg-[#FFFFFF] p-2.5">
+                                  <Input
+                                    value={deliveryNoteInput}
+                                    onChange={(e) => setDeliveryNoteInput(e.target.value)}
+                                    placeholder="输入交付版本说明与验收要点…"
+                                    className="h-8 rounded-[6px] bg-[#FAF7F2] text-xs"
+                                  />
+                                  <div className="flex gap-1.5">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={deliverMilestone.isPending}
+                                      onClick={() => void handleDeliverMilestone(ms.id)}
+                                      className="h-7 flex-1 rounded-[6px] bg-[#1F8A5B] text-[11px] text-white hover:bg-[#186E48]"
+                                    >
+                                      确认交付
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setDeliveringMilestoneId(null);
+                                        setDeliveryNoteInput("");
+                                      }}
+                                      className="h-7 rounded-[6px] px-2 text-[11px]"
+                                    >
+                                      取消
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  data-testid={`deliver-milestone-${ms.id}`}
+                                  onClick={() => {
+                                    setDeliveringMilestoneId(ms.id);
+                                    setDeliveryNoteInput("");
+                                  }}
+                                  className="h-7 w-full rounded-[6px] border-[#1F8A5B]/50 bg-[#FFFFFF] text-[11px] font-semibold text-[#1F8A5B] hover:bg-[#E4F2EA]"
+                                >
+                                  <CheckCircle2 className="size-3" />
+                                  标记已交付
+                                </Button>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <p className="mt-2 text-sm font-semibold text-[#16161A]">{ms.title}</p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Pledge note + Tiers */}
@@ -1101,16 +1496,33 @@ export default function CoplayHub() {
 
           {/* Transparent Basis-Point Ledger */}
           <section className="space-y-4">
-            <div>
-              <p className="eyebrow">TRANSPARENT 10000 BPS LEDGER</p>
-              <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-[#16161A]">
-                <ReceiptText className="size-6 text-[#D96B27]" />
-                实时透明复式分账账本流水
-              </h2>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow">TRANSPARENT 10000 BPS LEDGER</p>
+                <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-[#16161A]">
+                  <ReceiptText className="size-6 text-[#D96B27]" />
+                  实时透明四角色复式分账账本流水
+                </h2>
+              </div>
+              <span className="mono text-xs text-[#6E6F76]">
+                主创 · 搭子 · 推广人流量红利 · 平台 = 10000 bps
+              </span>
+            </div>
+
+            {/* Compliance Boundary Notice */}
+            <div
+              data-testid="ledger-compliance-banner"
+              className="flex items-start gap-3 rounded-[12px] border border-[#E5C98E] bg-[#FBF3DF]/70 px-4 py-3 text-xs leading-6 text-[#6D470A]"
+            >
+              <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[#9A6008]" />
+              <div>
+                <strong className="font-semibold text-[#16161A]">本地模拟收单合规边界提示：</strong>
+                当前默认支付通道（<code className="mono">mock_instant</code>）为本地研发与演示模拟收单，不发生真实资金划扣；真实商业化上线接入微信服务商分账、支付宝直付通或 Stripe Connect 前须完成商户收单资质与分账托管签约，账本状态（待对账 → 已对账 → 已打款）用于透明对账闭环留痕。
+              </div>
             </div>
 
             <div className="overflow-x-auto rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF]">
-              <table className="w-full min-w-[680px] text-left text-xs">
+              <table className="w-full min-w-[820px] text-left text-xs">
                 <thead className="border-b border-[#E3DDD3] bg-[#FAF7F2] text-[#6E6F76]">
                   <tr>
                     <th className="px-4 py-3 font-medium">订单号</th>
@@ -1119,11 +1531,13 @@ export default function CoplayHub() {
                     <th className="px-4 py-3 font-medium">分账方 / 角色</th>
                     <th className="px-4 py-3 font-medium">基点比例</th>
                     <th className="px-4 py-3 font-medium">实时入账</th>
+                    <th className="px-4 py-3 font-medium">结算状态</th>
                     <th className="px-4 py-3 font-medium">通道</th>
+                    {user?.role === "admin" && <th className="px-4 py-3 font-medium">对账操作</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E3DDD3]">
-                  {hub.ledgerEntries.slice(0, 20).map((entry) => (
+                  {hub.ledgerEntries.slice(0, 25).map((entry) => (
                     <tr key={entry.id} className="hover:bg-[#FAF7F2]/60">
                       <td className="mono px-4 py-3 text-[#55565E]">{entry.orderNo}</td>
                       <td className="px-4 py-3 font-medium text-[#16161A]">
@@ -1132,7 +1546,18 @@ export default function CoplayHub() {
                       <td className="px-4 py-3 text-[#55565E]">{entry.gameTitle || "全站月卡池"}</td>
                       <td className="px-4 py-3">
                         <span className="font-semibold text-[#16161A]">{entry.recipientName}</span>
-                        <span className="mono ml-2 rounded bg-[#F2EDE4] px-1.5 py-0.5 text-[10px] text-[#55565E]">
+                        <span
+                          className={cn(
+                            "mono ml-2 rounded px-1.5 py-0.5 text-[10px]",
+                            entry.recipientRole === "promoter"
+                              ? "bg-[#FBF3DF] font-semibold text-[#9A6008]"
+                              : entry.recipientRole === "partner"
+                                ? "bg-[#E4F2EA] font-semibold text-[#1F8A5B]"
+                                : entry.recipientRole === "creator"
+                                  ? "bg-[#FBE9DC] font-semibold text-[#A84910]"
+                                  : "bg-[#F2EDE4] text-[#55565E]",
+                          )}
+                        >
                           {roleLabel(entry.recipientRole)}
                         </span>
                       </td>
@@ -1142,19 +1567,210 @@ export default function CoplayHub() {
                       <td className="mono px-4 py-3 font-bold text-[#1F8A5B]">
                         +{formatCents(entry.amountCents)}
                       </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge
+                          tone={
+                            entry.settlementStatus === "paid"
+                              ? "verified"
+                              : entry.settlementStatus === "reconciled"
+                                ? "lime"
+                                : "warning"
+                          }
+                        >
+                          {settlementStatusLabel(entry.settlementStatus)}
+                        </StatusBadge>
+                      </td>
                       <td className="mono px-4 py-3 uppercase text-[#6E6F76]">{entry.provider}</td>
+                      {user?.role === "admin" && (
+                        <td className="px-4 py-3">
+                          {entry.settlementStatus === "pending" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={settleLedger.isPending}
+                              onClick={() => void handleSettleLedger(entry.id, "reconciled")}
+                              className="h-7 rounded-[6px] px-2.5 text-[11px]"
+                            >
+                              标记已对账
+                            </Button>
+                          ) : entry.settlementStatus === "reconciled" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={settleLedger.isPending}
+                              onClick={() => void handleSettleLedger(entry.id, "paid")}
+                              className="h-7 rounded-[6px] bg-[#1F8A5B] px-2.5 text-[11px] text-white hover:bg-[#186E48]"
+                            >
+                              标记已打款
+                            </Button>
+                          ) : (
+                            <span className="mono text-[10px] text-[#1F8A5B]">✓ 已结清</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                   {hub.ledgerEntries.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-[#6E6F76]">
-                        暂无实时分账记录。完成任意单作解锁、Coplay Pass 开通或众筹支持后将即时上账。
+                      <td colSpan={user?.role === "admin" ? 9 : 8} className="px-4 py-8 text-center text-[#6E6F76]">
+                        暂无实时分账记录。完成任意单作解锁、Coplay Pass 开通、众筹支持或赛事赞助后将即时上账。
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+          </section>
+        </div>
+      )}
+
+      {/* =================================================================
+          TAB 5: TRAFFIC MUTUAL-PROMOTION POOL & POINT REWARDS REDEMPTION
+         ================================================================= */}
+      {tab === "traffic" && (
+        <div className="space-y-10" data-testid="hub-traffic-rewards-panel">
+          {/* Non-cash Point Redemption */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow">NON-CASH POINT REDEMPTION</p>
+                <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-[#16161A]">
+                  <Gift className="size-5 text-[#D96B27]" />
+                  非现金积分权益兑换（当前可用 {hub.mySummary.pointBalance} 积分）
+                </h2>
+              </div>
+              {games.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs text-[#55565E]">单作权益适用作品：</Label>
+                  <select
+                    value={redeemGameId || String(games[0]?.id ?? "")}
+                    onChange={(e) => setRedeemGameId(e.target.value)}
+                    className="h-9 rounded-[8px] border border-[#C9C2B6] bg-[#FFFFFF] px-2.5 text-xs text-[#16161A]"
+                  >
+                    {games.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-3">
+              {hub.pointRewards.map((reward) => {
+                const canAfford = reward.affordable && hub.mySummary.pointBalance >= reward.costPoints;
+                return (
+                  <article
+                    key={reward.key}
+                    data-testid={`point-reward-${reward.key}`}
+                    className="flex flex-col justify-between rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF] p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="mono rounded-[6px] bg-[#FBE9DC] px-2.5 py-1 text-xs font-bold text-[#A84910]">
+                          {reward.costPoints} 积分
+                        </span>
+                        <StatusBadge tone={canAfford ? "verified" : "neutral"}>
+                          {canAfford ? "可立即兑换" : "积分不足"}
+                        </StatusBadge>
+                      </div>
+                      <h3 className="mt-3 text-lg font-bold text-[#16161A]">{reward.title}</h3>
+                      <p className="mt-1.5 text-xs leading-6 text-[#55565E]">{reward.description}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      disabled={redeemPoints.isPending || (Boolean(user) && !canAfford)}
+                      onClick={() => void handleRedeemPoints(reward.key, reward.title)}
+                      className="mt-5 w-full rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B] disabled:bg-[#C9C2B6]"
+                    >
+                      {redeemPoints.isPending ? (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-4" />
+                      )}
+                      {user ? `使用 ${reward.costPoints} 积分兑换` : "登录后兑换权益"}
+                    </Button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Shared Traffic Mutual-Promotion Pool */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="eyebrow">SHARED TRAFFIC MUTUAL-PROMO POOL</p>
+                <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-[#16161A]">
+                  <Users className="size-5 text-[#D96B27]" />
+                  共享流量互推池（按推广带量排名）
+                </h2>
+              </div>
+              <span className="mono text-xs text-[#6E6F76]">
+                复制任意带量链分发，成交即享 5%（500 bps）推广人红利
+              </span>
+            </div>
+
+            {hub.trafficPool.length === 0 ? (
+              <div className="rounded-[14px] border border-dashed border-[#C9C2B6] bg-[#FFFFFF] p-8 text-center text-sm text-[#55565E]">
+                暂无带量互推排行数据。复制上方你的专属归因码链接去分享试玩，即可抢占首批流量互推榜单！
+              </div>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {hub.trafficPool.map((item, idx) => (
+                  <article
+                    key={item.gameId}
+                    className="flex flex-col justify-between rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF] p-5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="mono rounded-[6px] bg-[#FBE9DC] px-2 py-0.5 text-[11px] font-bold text-[#A84910]">
+                          TOP {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="mono text-[11px] text-[#1F8A5B]">
+                          已派发红利 {formatCents(item.promoterPayoutCents)}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-lg font-bold text-[#16161A]">
+                        <Link to={`/game/${item.gameSlug}`} className="hover:text-[#A84910]">
+                          {item.gameTitle}
+                        </Link>
+                      </h3>
+                      <p className="mt-1 text-xs text-[#55565E]">主创 {item.creatorName}</p>
+                      <div className="mono mt-3 flex flex-wrap gap-3 text-[11px] text-[#6E6F76]">
+                        <span>{item.promoterCount} 位推广人</span>
+                        <span>{compactNumber(item.referredPlays)} 次带量试玩</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex gap-2 border-t border-[#E3DDD3] pt-4">
+                      <Button asChild size="sm" className="flex-1 rounded-[8px] bg-[#D96B27] text-white hover:bg-[#C25B1B]">
+                        <Link to={`/play/${item.gameSlug}`}>
+                          <Play className="size-3.5 fill-current" />
+                          一键试玩
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void handleCopyTrafficLink(item.gameSlug, item.gameTitle)}
+                        className="flex-1 rounded-[8px] border-[#C9C2B6]"
+                      >
+                        {copiedPoolSlug === item.gameSlug ? (
+                          <Check className="size-3.5 text-[#1F8A5B]" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedPoolSlug === item.gameSlug ? "已复制" : "复制带量链"}
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}

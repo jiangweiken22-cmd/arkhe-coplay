@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import {
   ArrowDown,
   ArrowUpRight,
+  Bookmark,
   Check,
   ChevronDown,
   ChevronUp,
@@ -10,12 +11,14 @@ import {
   Crown,
   Film,
   Gamepad2,
+  Heart,
   Info,
   LayoutGrid,
   LoaderCircle,
   Lock,
   Mouse,
   Play,
+  Radio,
   RotateCcw,
   Share2,
   Smartphone,
@@ -24,10 +27,14 @@ import {
   Unlock,
   Upload,
   Users,
+  Volume2,
+  VolumeX,
   WifiOff,
   Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import { trpc } from "@/providers/trpc";
+import { useAuth } from "@/hooks/useAuth";
 import type { CatalogGame } from "@/lib/types";
 import { compactNumber, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -48,16 +55,27 @@ type KindFilter = "all" | "game" | "application";
 const kindLabels: Record<KindFilter, string> = { all: "全部", game: "游戏", application: "应用" };
 
 export default function Home() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const requestedKind = params.get("kind");
   const kind: KindFilter = requestedKind === "game" || requestedKind === "application" ? requestedKind : "all";
   const query = trpc.catalog.list.useQuery({ sort: "new", kind: kind === "all" ? undefined : kind });
+  const libraryQuery = trpc.player.library.useQuery(undefined, {
+    enabled: Boolean(user),
+    retry: false,
+    staleTime: 30_000,
+  });
+  const favoriteIds = useMemo(
+    () => new Set((libraryQuery.data?.favorites ?? []).map((item) => item.id)),
+    [libraryQuery.data],
+  );
   const games = useMemo(() => query.data ?? [], [query.data]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [introSlug, setIntroSlug] = useState<string | null>(null);
   const [runRequest, setRunRequest] = useState<{ slug: string; nonce: number } | null>(null);
   const [autoLaunchEnabled, setAutoLaunchEnabled] = useState(true);
   const [activeSlideRunning, setActiveSlideRunning] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   const consumeRunRequest = useCallback((slug: string) => {
     setRunRequest((current) => (current?.slug === slug ? null : current));
@@ -377,6 +395,9 @@ export default function Home() {
             total={games.length}
             active={index === activeIndex && !introOpen}
             autoLaunchEnabled={autoLaunchEnabled}
+            muted={muted}
+            onToggleMute={() => setMuted((prev) => !prev)}
+            initialFavorite={favoriteIds.has(game.id)}
             runSignal={runRequest?.slug === game.slug && index === activeIndex ? runRequest.nonce : 0}
             onRunConsumed={consumeRunRequest}
             onRunningChange={(running) => {
@@ -443,12 +464,39 @@ export default function Home() {
   );
 }
 
+function readLikedGame(gameId: number): boolean {
+  try {
+    const raw = localStorage.getItem("arkhe:feed:likes");
+    if (!raw) return false;
+    const ids = JSON.parse(raw) as number[];
+    return Array.isArray(ids) && ids.includes(gameId);
+  } catch {
+    return false;
+  }
+}
+
+function writeLikedGame(gameId: number, nextLiked: boolean) {
+  try {
+    const raw = localStorage.getItem("arkhe:feed:likes");
+    const parsed = raw ? (JSON.parse(raw) as number[]) : [];
+    const set = new Set(Array.isArray(parsed) ? parsed : []);
+    if (nextLiked) set.add(gameId);
+    else set.delete(gameId);
+    localStorage.setItem("arkhe:feed:likes", JSON.stringify([...set]));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function FeedSlide({
   game,
   index,
   total,
   active,
   autoLaunchEnabled,
+  muted,
+  onToggleMute,
+  initialFavorite,
   runSignal,
   onRunConsumed,
   onRunningChange,
@@ -461,6 +509,9 @@ function FeedSlide({
   total: number;
   active: boolean;
   autoLaunchEnabled: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
+  initialFavorite: boolean;
   runSignal: number;
   onRunConsumed: (slug: string) => void;
   onRunningChange: (running: boolean) => void;
@@ -468,6 +519,8 @@ function FeedSlide({
   onPrevSlide: () => void;
   onNextSlide: () => void;
 }) {
+  const { user } = useAuth();
+  const utils = trpc.useUtils();
   const session = useExperienceSession(game, active);
   const {
     launched,
@@ -484,6 +537,7 @@ function FeedSlide({
     paywallDismissed,
     setPaywallDismissed,
     sendVirtualInput,
+    sendMute,
     refetchAccess,
     sessionId,
   } = session;
@@ -491,6 +545,46 @@ function FeedSlide({
   const [paywallManualOpen, setPaywallManualOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [liked, setLiked] = useState(() => readLikedGame(game.id));
+  const [favorited, setFavorited] = useState(initialFavorite);
+
+  useEffect(() => {
+    setFavorited(initialFavorite);
+  }, [initialFavorite]);
+
+  const toggleFavorite = trpc.player.toggleFavorite.useMutation({
+    onSuccess: async (result) => {
+      setFavorited(result.favorite);
+      await utils.player.library.invalidate();
+      toast.success(result.favorite ? `已收藏《${game.title}》到作品库` : "已取消收藏");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+
+  useEffect(() => {
+    if (launched && loaded) {
+      sendMute(muted);
+    }
+  }, [launched, loaded, muted, sendMute]);
+
+  const likeCount = Math.max(1, game.effectivePlays + game.reviewCount) + (liked ? 1 : 0);
+
+  const handleToggleLike = () => {
+    const next = !liked;
+    setLiked(next);
+    writeLikedGame(game.id, next);
+  };
+
+  const handleToggleFavorite = () => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    toggleFavorite.mutate({ gameId: game.id });
+  };
 
   const consumedRunRef = useRef(0);
   useEffect(() => {
@@ -568,7 +662,11 @@ function FeedSlide({
                 ) : (
                   <Play className="fill-current" />
                 )}
-                {game.contentKind === "application" ? "秒切打开应用" : "秒切即玩"}
+                {session.startPending
+                  ? "正在秒切真机…"
+                  : game.contentKind === "application"
+                    ? "秒切打开应用"
+                    : "秒切即玩"}
               </Button>
               <Button
                 size="lg"
@@ -591,6 +689,13 @@ function FeedSlide({
             </div>
           ) : (
             <div className="discovery-primary-actions">
+              <span
+                data-testid="sandbox-running-status"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-[10px] border border-[#1F8A5B]/60 bg-[#1F8A5B]/20 px-4 text-sm font-semibold text-[#7EE0B0]"
+              >
+                <Radio className="size-4 animate-pulse" />
+                {loaded ? "真机运行中" : "真机加载中…"}
+              </span>
               <Button
                 size="lg"
                 variant="outline"
@@ -815,6 +920,41 @@ function FeedSlide({
           )}
           <button
             type="button"
+            data-testid="rail-like-btn"
+            aria-pressed={liked}
+            onClick={handleToggleLike}
+            title={liked ? "取消点赞" : "快捷点赞"}
+            aria-label={`${liked ? "取消点赞" : "点赞"}${game.title}`}
+            className={cn(liked && "rail-active")}
+          >
+            <Heart className={cn(liked && "fill-[#D96B27] text-[#D96B27]")} />
+            <span className="rail-count">{compactNumber(likeCount)}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="rail-favorite-btn"
+            aria-pressed={favorited}
+            disabled={toggleFavorite.isPending}
+            onClick={handleToggleFavorite}
+            title={favorited ? "取消收藏" : "快捷收藏"}
+            aria-label={`${favorited ? "取消收藏" : "收藏"}${game.title}`}
+            className={cn(favorited && "rail-active")}
+          >
+            <Bookmark className={cn(favorited && "fill-[#D96B27] text-[#D96B27]")} />
+          </button>
+          <button
+            type="button"
+            data-testid="rail-mute-toggle"
+            aria-pressed={muted}
+            onClick={onToggleMute}
+            title={muted ? "取消静音" : "一键静音"}
+            aria-label={muted ? "开启声音" : "静音"}
+            className={cn(muted && "rail-highlight")}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+          <button
+            type="button"
             className="rail-highlight"
             data-testid="rail-promo-clip"
             onClick={() => setPromoOpen(true)}
@@ -893,7 +1033,10 @@ function FeedSlide({
         game={game}
         sessionSeconds={elapsed}
         sessionId={sessionId}
+        iframeRef={iframeRef}
       />
+
+      <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} showTrigger={false} />
     </section>
   );
 }
