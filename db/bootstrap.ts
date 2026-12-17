@@ -439,11 +439,15 @@ const DDL_STATEMENTS: string[] = [
     \`bps\` integer NOT NULL,
     \`amount_cents\` integer NOT NULL,
     \`provider\` text DEFAULT 'mock_instant' NOT NULL,
+    \`settlement_status\` text DEFAULT 'pending' NOT NULL,
+    \`settled_at\` integer,
     \`created_at\` integer NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS \`coplay_ledger_order_idx\` ON \`coplay_ledger_entries\` (\`order_no\`)`,
   `CREATE INDEX IF NOT EXISTS \`coplay_ledger_game_created_idx\` ON \`coplay_ledger_entries\` (\`game_id\`, \`created_at\`)`,
   `CREATE INDEX IF NOT EXISTS \`coplay_ledger_created_idx\` ON \`coplay_ledger_entries\` (\`created_at\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_ledger_recipient_idx\` ON \`coplay_ledger_entries\` (\`recipient_id\`, \`recipient_role\`)`,
+  `CREATE INDEX IF NOT EXISTS \`coplay_ledger_settlement_idx\` ON \`coplay_ledger_entries\` (\`settlement_status\`, \`created_at\`)`,
 
   `CREATE TABLE IF NOT EXISTS \`playtest_reports\` (
     \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -489,6 +493,8 @@ const DDL_STATEMENTS: string[] = [
     \`unlock_percent\` integer NOT NULL,
     \`status\` text DEFAULT 'locked' NOT NULL,
     \`sort_order\` integer DEFAULT 0 NOT NULL,
+    \`delivery_note\` text,
+    \`delivered_at\` integer,
     \`created_at\` integer NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS \`crowdfund_milestones_campaign_idx\` ON \`crowdfund_milestones\` (\`campaign_id\`, \`sort_order\`)`,
@@ -564,7 +570,92 @@ const DDL_STATEMENTS: string[] = [
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS \`brand_contest_entries_contest_game_idx\` ON \`brand_contest_entries\` (\`contest_id\`, \`game_id\`)`,
   `CREATE INDEX IF NOT EXISTS \`brand_contest_entries_contest_idx\` ON \`brand_contest_entries\` (\`contest_id\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`promoter_attributions\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`ref_code\` text NOT NULL,
+    \`promoter_id\` integer NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`visitor_session_id\` text,
+    \`user_id\` integer,
+    \`channel\` text DEFAULT 'link' NOT NULL,
+    \`expires_at\` integer NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`promoter_attr_user_game_idx\` ON \`promoter_attributions\` (\`user_id\`, \`game_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`promoter_attr_session_idx\` ON \`promoter_attributions\` (\`visitor_session_id\`, \`game_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`promoter_attr_promoter_idx\` ON \`promoter_attributions\` (\`promoter_id\`, \`created_at\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`invite_relations\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`inviter_id\` integer NOT NULL,
+    \`invitee_id\` integer NOT NULL,
+    \`ref_code\` text NOT NULL,
+    \`first_game_id\` integer,
+    \`debut_game_id\` integer,
+    \`debut_reward_points\` integer DEFAULT 0 NOT NULL,
+    \`created_at\` integer NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`invite_relations_invitee_idx\` ON \`invite_relations\` (\`invitee_id\`)`,
+  `CREATE INDEX IF NOT EXISTS \`invite_relations_inviter_idx\` ON \`invite_relations\` (\`inviter_id\`, \`created_at\`)`,
+
+  `CREATE TABLE IF NOT EXISTS \`iteration_tickets\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`game_id\` integer NOT NULL,
+    \`report_id\` integer,
+    \`reporter_id\` integer NOT NULL,
+    \`title\` text NOT NULL,
+    \`detail\` text NOT NULL,
+    \`status\` text DEFAULT 'open' NOT NULL,
+    \`target_version\` text,
+    \`resolved_version_id\` integer,
+    \`resolution_note\` text,
+    \`created_at\` integer NOT NULL,
+    \`updated_at\` integer NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS \`iteration_tickets_game_status_idx\` ON \`iteration_tickets\` (\`game_id\`, \`status\`)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS \`iteration_tickets_report_idx\` ON \`iteration_tickets\` (\`report_id\`)`,
 ];
+
+/**
+ * 已存在的库不会被 CREATE TABLE IF NOT EXISTS 补列，Wave 3 新增列必须单独迁移。
+ * ponytail: PRAGMA 读列名 + 缺啥补啥即可；真要版本化回滚再上 drizzle migrations。
+ */
+const ADDED_COLUMNS: Array<{ table: string; column: string; ddl: string }> = [
+  { table: "games", column: "parent_game_id", ddl: "ALTER TABLE `games` ADD COLUMN `parent_game_id` integer" },
+  { table: "games", column: "remix_note", ddl: "ALTER TABLE `games` ADD COLUMN `remix_note` text" },
+  {
+    table: "coplay_ledger_entries",
+    column: "settlement_status",
+    ddl: "ALTER TABLE `coplay_ledger_entries` ADD COLUMN `settlement_status` text DEFAULT 'pending' NOT NULL",
+  },
+  {
+    table: "coplay_ledger_entries",
+    column: "settled_at",
+    ddl: "ALTER TABLE `coplay_ledger_entries` ADD COLUMN `settled_at` integer",
+  },
+  {
+    table: "crowdfund_milestones",
+    column: "delivery_note",
+    ddl: "ALTER TABLE `crowdfund_milestones` ADD COLUMN `delivery_note` text",
+  },
+  {
+    table: "crowdfund_milestones",
+    column: "delivered_at",
+    ddl: "ALTER TABLE `crowdfund_milestones` ADD COLUMN `delivered_at` integer",
+  },
+];
+
+function ensureAddedColumns(sqlite: Database.Database): void {
+  for (const entry of ADDED_COLUMNS) {
+    const columns = sqlite
+      .prepare(`PRAGMA table_info(\`${entry.table}\`)`)
+      .all() as Array<{ name: string }>;
+    if (!columns.length) continue; // 表还不存在时由 DDL 建表语句负责
+    if (columns.some((col) => col.name === entry.column)) continue;
+    sqlite.exec(entry.ddl);
+  }
+}
 
 function ensureUserColumns(sqlite: Database.Database): void {
   const columns = sqlite.prepare("PRAGMA table_info(`users`)").all() as Array<{ name: string }>;
@@ -581,6 +672,8 @@ export function bootstrapDatabase(sqlite: Database.Database = getSqlite()): { ta
   sqlite.pragma("busy_timeout = 5000");
 
   const run = sqlite.transaction(() => {
+    // 必须先补列：DDL 里有建在新列上的索引，旧库若还没补列会直接 no such column。
+    ensureAddedColumns(sqlite);
     for (const statement of DDL_STATEMENTS) {
       sqlite.exec(statement);
     }

@@ -19,10 +19,23 @@ export const PLAYTEST_BOUNTY_SOURCE_KEY = "playtest_bounty";
 export const TOTAL_SPLIT_BPS = 10000;
 export const PLATFORM_FEE_BPS = 2000;
 export const MIN_CREATOR_BPS = 1000;
+/** 开放给「开发搭子 + 推广人」瓜分的总基点上限；主创至少保留 MIN_CREATOR_BPS。 */
 export const MAX_PARTNERS_TOTAL_BPS = TOTAL_SPLIT_BPS - PLATFORM_FEE_BPS - MIN_CREATOR_BPS; // 7000
+
+/** 推广人（刷流带量者）默认流量红利基点，从主创余额中让渡，实时入账。 */
+export const PROMOTER_SHARE_BPS = 500;
+/** 单笔分账中推广人可拿到的基点上限，避免归因链被滥用吃掉主创收益。 */
+export const MAX_PROMOTER_BPS = 1500;
 
 export const PLATFORM_RECIPIENT_NAME = "源创平台服务与算力池";
 export const MONTHLY_PASS_POOL_NAME = "源创月卡共创分账池";
+
+/** 分享链 / 二维码携带的推广人归因参数名。 */
+export const REF_QUERY_PARAM = "ref";
+/** 推广人归因码前缀，便于与其他 query 值区分并做格式校验。 */
+export const REF_CODE_PREFIX = "cp";
+/** 归因有效期：超过该窗口的 ref 不再参与分账，防止永久吃返佣。 */
+export const REF_ATTRIBUTION_WINDOW_DAYS = 30;
 
 export const UNLOCK_REASONS = [
   "free",
@@ -55,7 +68,7 @@ export const LEDGER_SOURCE_TYPES = [
 ] as const;
 export type LedgerSourceType = (typeof LEDGER_SOURCE_TYPES)[number];
 
-export const RECIPIENT_ROLES = ["creator", "partner", "platform"] as const;
+export const RECIPIENT_ROLES = ["creator", "partner", "promoter", "platform"] as const;
 export type RecipientRole = (typeof RECIPIENT_ROLES)[number];
 
 export const CAMPAIGN_STATUSES = ["active", "funded", "completed"] as const;
@@ -76,9 +89,51 @@ export type ContestStatus = (typeof CONTEST_STATUSES)[number];
 export const PROMO_CHANNELS = ["douyin", "bilibili", "xiaohongshu", "other"] as const;
 export type PromoChannel = (typeof PROMO_CHANNELS)[number];
 
+/** 账本结算对账状态：入账 → 已对账 → 已打款。 */
+export const SETTLEMENT_STATUSES = ["pending", "reconciled", "paid"] as const;
+export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
+
+/** 试玩官评测转迭代工单的生命周期。 */
+export const ITERATION_TICKET_STATUSES = ["open", "in_progress", "resolved"] as const;
+export type IterationTicketStatus = (typeof ITERATION_TICKET_STATUSES)[number];
+
+/** 非现金积分兑换场景目录（固定盘，不做后台配置表）。 */
+export const POINT_REWARDS = [
+  {
+    key: "trial_extend_10m",
+    title: "试玩时长 +10 分钟",
+    description: "对单部付费作品追加 10 分钟深度试玩，不扣除解锁名额。",
+    costPoints: 60,
+  },
+  {
+    key: "single_unlock_voucher",
+    title: "单作解锁券",
+    description: "直接解锁一部 ¥3 档作品，等额权益由平台算力池承担。",
+    costPoints: 300,
+  },
+  {
+    key: "pass_day_pass",
+    title: "Coplay Pass 日卡",
+    description: "24 小时内畅玩全部 pass_included 作品，附带试玩官 1.2x 加成。",
+    costPoints: 180,
+  },
+] as const;
+export type PointRewardKey = (typeof POINT_REWARDS)[number]["key"];
+
 // ---------------------------------------------------------------------------
 // Zod Request Validation Schemas (100% aligned with frozen contract v2.0)
 // ---------------------------------------------------------------------------
+
+/**
+ * 推广人归因码：`cp` + 用户 id + 短随机尾，形如 `cp12x7f3a9`。
+ * 只接受该格式，避免把任意 query 值当成归因主体写进账本。
+ */
+export const refCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^cp[0-9]+[a-z0-9]{4,12}$/i, "推广归因码格式不合法");
+
+export const optionalRefSchema = refCodeSchema.optional().nullable();
 
 export const checkoutInputSchema = z
   .object({
@@ -86,6 +141,7 @@ export const checkoutInputSchema = z
     gameId: z.number().int().positive().optional(),
     provider: z.enum(PAYMENT_PROVIDERS).default("mock_instant"),
     idempotencyKey: z.string().trim().min(1).max(128).optional(),
+    ref: optionalRefSchema,
   })
   .superRefine((value, ctx) => {
     if (value.mode === "single_game" && !value.gameId) {
@@ -126,8 +182,87 @@ export const pledgeCampaignInputSchema = z.object({
   amountCents: z.number().int().positive().max(100_000_000),
   note: z.string().trim().max(500).optional(),
   provider: z.enum(PAYMENT_PROVIDERS).default("mock_instant"),
+  ref: optionalRefSchema,
 });
 export type PledgeCampaignInput = z.infer<typeof pledgeCampaignInputSchema>;
+
+export const crowdfundTierSchema = z.object({
+  key: z.string().trim().min(1).max(64),
+  title: z.string().trim().min(1).max(120),
+  amountCents: z.number().int().positive().max(100_000_000),
+  perk: z.string().trim().min(1).max(300),
+});
+
+export const createCampaignInputSchema = z.object({
+  gameId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(120),
+  summary: z.string().trim().min(4).max(2000),
+  goalCents: z.number().int().positive().max(1_000_000_000),
+  tiers: z.array(crowdfundTierSchema).min(1).max(8),
+  milestones: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2).max(160),
+        unlockPercent: z.number().int().min(1).max(100),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+export type CreateCampaignInput = z.infer<typeof createCampaignInputSchema>;
+
+export const deliverMilestoneInputSchema = z.object({
+  milestoneId: z.number().int().positive(),
+  deliveryNote: z.string().trim().min(4).max(2000),
+});
+export type DeliverMilestoneInput = z.infer<typeof deliverMilestoneInputSchema>;
+
+export const createContestInputSchema = z.object({
+  title: z.string().trim().min(2).max(120),
+  sponsorBrand: z.string().trim().min(2).max(120),
+  theme: z.string().trim().min(4).max(2000),
+  prizePoolCents: z.number().int().min(0).max(1_000_000_000),
+  revenueShareBps: z.number().int().min(0).max(MAX_PARTNERS_TOTAL_BPS),
+  deadlineAt: z.number().int().positive(),
+});
+export type CreateContestInput = z.infer<typeof createContestInputSchema>;
+
+export const sponsorContestInputSchema = z.object({
+  contestId: z.number().int().positive(),
+  amountCents: z.number().int().positive().max(1_000_000_000),
+  provider: z.enum(PAYMENT_PROVIDERS).default("mock_instant"),
+  idempotencyKey: z.string().trim().min(1).max(128).optional(),
+});
+export type SponsorContestInput = z.infer<typeof sponsorContestInputSchema>;
+
+export const forkGameInputSchema = z.object({
+  gameId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(120),
+  tagline: z.string().trim().min(2).max(200),
+  remixNote: z.string().trim().min(4).max(2000),
+});
+export type ForkGameInput = z.infer<typeof forkGameInputSchema>;
+
+export const reportToTicketInputSchema = z.object({
+  reportId: z.number().int().positive(),
+  title: z.string().trim().min(2).max(160),
+  detail: z.string().trim().min(4).max(4000),
+  targetVersion: z.string().trim().min(1).max(40).optional(),
+});
+export type ReportToTicketInput = z.infer<typeof reportToTicketInputSchema>;
+
+export const resolveTicketInputSchema = z.object({
+  ticketId: z.number().int().positive(),
+  versionId: z.number().int().positive(),
+  resolutionNote: z.string().trim().min(4).max(2000),
+});
+export type ResolveTicketInput = z.infer<typeof resolveTicketInputSchema>;
+
+export const redeemPointsInputSchema = z.object({
+  rewardKey: z.string().trim().min(1).max(64),
+  gameId: z.number().int().positive().optional(),
+});
+export type RedeemPointsInput = z.infer<typeof redeemPointsInputSchema>;
 
 export const createPartnerRoleInputSchema = z.object({
   gameId: z.number().int().positive(),
@@ -237,6 +372,14 @@ export interface CoplayHubResponse {
     playtestReportCount: number;
     backedTotalCents: number;
     activePartnerCount: number;
+    /** 我的推广归因码，用于生成带 ref 的分享链与二维码。 */
+    refCode: string | null;
+    /** 作为推广人实时入账的流量红利累计（分）。 */
+    promoterEarnedCents: number;
+    /** 我拉新成功且已产生有效体验的玩家数。 */
+    invitedPlayerCount: number;
+    /** 积分余额，供非现金兑换场景使用。 */
+    pointBalance: number;
   };
   playtestBounties: Array<{
     gameId: number;
@@ -289,6 +432,8 @@ export interface CoplayHubResponse {
       title: string;
       unlockPercent: number;
       status: MilestoneStatus;
+      deliveryNote: string | null;
+      deliveredAt: number | null;
     }>;
   }>;
   partnerRoles: Array<{
@@ -353,7 +498,44 @@ export interface CoplayHubResponse {
     bps: number;
     amountCents: number;
     provider: string;
+    settlementStatus: SettlementStatus;
+    settledAt: number | null;
     createdAt: number;
+  }>;
+  /** 试玩官评测转出的迭代工单，及其修复版本关联。 */
+  iterationTickets: Array<{
+    id: number;
+    gameId: number;
+    gameTitle: string;
+    reportId: number | null;
+    title: string;
+    detail: string;
+    status: IterationTicketStatus;
+    reporterName: string;
+    targetVersion: string | null;
+    resolvedVersionId: number | null;
+    resolvedVersionLabel: string | null;
+    resolutionNote: string | null;
+    createdAt: number;
+  }>;
+  /** 共享流量互推池：按推广带量排序的站内互推位。 */
+  trafficPool: Array<{
+    gameId: number;
+    gameSlug: string;
+    gameTitle: string;
+    coverKey: string | null;
+    creatorName: string;
+    promoterCount: number;
+    referredPlays: number;
+    promoterPayoutCents: number;
+  }>;
+  /** 非现金积分兑换场景。 */
+  pointRewards: Array<{
+    key: string;
+    title: string;
+    description: string;
+    costPoints: number;
+    affordable: boolean;
   }>;
 }
 
@@ -361,6 +543,10 @@ export interface CoplayHubResponse {
 // Largest Remainder Method Multi-Party Integer Basis-Point Split
 // ---------------------------------------------------------------------------
 
+/**
+ * 四角色分账：主创 / 开发搭子 / 推广人 / 平台，总和严格等于 TOTAL_SPLIT_BPS。
+ * 推广人红利从主创余额让渡，所以搭子与推广人合计仍受 MAX_PARTNERS_TOTAL_BPS 约束。
+ */
 export function buildGameSplitRecipients(input: {
   creatorId: number;
   creatorName: string;
@@ -369,6 +555,11 @@ export function buildGameSplitRecipients(input: {
     displayName: string;
     shareBps: number;
   }>;
+  promoter?: {
+    userId: number;
+    displayName: string;
+    shareBps?: number;
+  } | null;
 }): SplitRecipientInput[] {
   const partnerTotalBps = input.contractedPartners.reduce((sum, partner) => {
     if (!Number.isSafeInteger(partner.shareBps) || partner.shareBps < 0) {
@@ -383,7 +574,18 @@ export function buildGameSplitRecipients(input: {
     );
   }
 
-  const creatorBps = TOTAL_SPLIT_BPS - PLATFORM_FEE_BPS - partnerTotalBps;
+  // 推广人不能把主创压到保底线以下：剩余额度不足时按剩余额度截断，不足 1 bps 则本单不分推广人。
+  let promoterBps = 0;
+  if (input.promoter && input.promoter.userId > 0) {
+    const requested = input.promoter.shareBps ?? PROMOTER_SHARE_BPS;
+    if (!Number.isSafeInteger(requested) || requested < 0) {
+      throw new Error("推广人分成基点必须是非负安全整数");
+    }
+    const headroom = MAX_PARTNERS_TOTAL_BPS - partnerTotalBps;
+    promoterBps = Math.max(0, Math.min(requested, MAX_PROMOTER_BPS, headroom));
+  }
+
+  const creatorBps = TOTAL_SPLIT_BPS - PLATFORM_FEE_BPS - partnerTotalBps - promoterBps;
   const recipients: SplitRecipientInput[] = [
     {
       recipientRole: "creator",
@@ -403,6 +605,15 @@ export function buildGameSplitRecipients(input: {
     });
   }
 
+  if (input.promoter && promoterBps > 0) {
+    recipients.push({
+      recipientRole: "promoter",
+      recipientId: input.promoter.userId,
+      recipientName: input.promoter.displayName,
+      bps: promoterBps,
+    });
+  }
+
   recipients.push({
     recipientRole: "platform",
     recipientId: null,
@@ -411,6 +622,21 @@ export function buildGameSplitRecipients(input: {
   });
 
   return recipients;
+}
+
+/** 由用户 id 生成稳定前缀 + 随机尾的推广归因码，格式与 refCodeSchema 对齐。 */
+export function buildRefCode(userId: number, salt?: string): string {
+  const tail = (salt ?? Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return `${REF_CODE_PREFIX}${userId}${(tail || "x0a1").slice(0, 8).padEnd(4, "0")}`;
+}
+
+/** 从归因码反解推广人用户 id；格式非法或解析失败返回 null。 */
+export function parseRefCode(ref: string | null | undefined): number | null {
+  if (!ref) return null;
+  const match = /^cp([0-9]+)[a-z0-9]{4,12}$/i.exec(ref.trim());
+  if (!match) return null;
+  const userId = Number(match[1]);
+  return Number.isSafeInteger(userId) && userId > 0 ? userId : null;
 }
 
 export function calculateMultiPartySplit(

@@ -112,6 +112,9 @@ export const games = sqliteTable(
     sourceLicense: text("source_license"),
     sourceAuthor: text("source_author"),
     sourceCommit: text("source_commit"),
+    /** 一键 Fork/Remix 血缘：指向被二创的原作品 id，原创作品为 null。 */
+    parentGameId: integer("parent_game_id"),
+    remixNote: text("remix_note"),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
@@ -125,6 +128,7 @@ export const games = sqliteTable(
     index("games_status_idx").on(table.status),
     index("games_creator_idx").on(table.creatorId),
     index("games_series_idx").on(table.seriesId),
+    index("games_parent_idx").on(table.parentGameId),
   ],
 );
 
@@ -672,13 +676,19 @@ export const coplayLedgerEntries = sqliteTable(
     }).notNull(),
     gameId: integer("game_id"),
     recipientRole: text("recipient_role", {
-      enum: ["creator", "partner", "platform"],
+      enum: ["creator", "partner", "promoter", "platform"],
     }).notNull(),
     recipientId: integer("recipient_id"),
     recipientName: text("recipient_name").notNull(),
     bps: integer("bps").notNull(),
     amountCents: integer("amount_cents").notNull(),
     provider: text("provider").default("mock_instant").notNull(),
+    settlementStatus: text("settlement_status", {
+      enum: ["pending", "reconciled", "paid"],
+    })
+      .default("pending")
+      .notNull(),
+    settledAt: integer("settled_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -687,6 +697,8 @@ export const coplayLedgerEntries = sqliteTable(
     index("coplay_ledger_order_idx").on(table.orderNo),
     index("coplay_ledger_game_created_idx").on(table.gameId, table.createdAt),
     index("coplay_ledger_created_idx").on(table.createdAt),
+    index("coplay_ledger_recipient_idx").on(table.recipientId, table.recipientRole),
+    index("coplay_ledger_settlement_idx").on(table.settlementStatus, table.createdAt),
   ],
 );
 
@@ -758,6 +770,8 @@ export const crowdfundMilestones = sqliteTable(
       .default("locked")
       .notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
+    deliveryNote: text("delivery_note"),
+    deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .$defaultFn(() => new Date())
       .notNull(),
@@ -877,6 +891,87 @@ export const brandContestEntries = sqliteTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Wave 3 方案 A：推广人归因、邀请裂变、试玩官评测转迭代工单
+// ---------------------------------------------------------------------------
+
+/**
+ * 推广人归因持久化：一个 (玩家, 作品) 只认第一个带来他的 ref，窗口内复用。
+ * 匿名访客先按 sessionId 落账，登录后再回填 userId，避免归因在登录那一刻丢失。
+ */
+export const promoterAttributions = sqliteTable(
+  "promoter_attributions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    refCode: text("ref_code").notNull(),
+    promoterId: integer("promoter_id").notNull(),
+    gameId: integer("game_id").notNull(),
+    visitorSessionId: text("visitor_session_id"),
+    userId: integer("user_id"),
+    channel: text("channel").default("link").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("promoter_attr_user_game_idx").on(table.userId, table.gameId),
+    index("promoter_attr_session_idx").on(table.visitorSessionId, table.gameId),
+    index("promoter_attr_promoter_idx").on(table.promoterId, table.createdAt),
+  ],
+);
+
+/** 邀请裂变关系：谁把谁带进站，以及被邀请者是否已转创作者发首作。 */
+export const inviteRelations = sqliteTable(
+  "invite_relations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    inviterId: integer("inviter_id").notNull(),
+    inviteeId: integer("invitee_id").notNull(),
+    refCode: text("ref_code").notNull(),
+    firstGameId: integer("first_game_id"),
+    debutGameId: integer("debut_game_id"),
+    debutRewardPoints: integer("debut_reward_points").default(0).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("invite_relations_invitee_idx").on(table.inviteeId),
+    index("invite_relations_inviter_idx").on(table.inviterId, table.createdAt),
+  ],
+);
+
+/** 试玩官评测转出的迭代工单，关联修复它的新版本。 */
+export const iterationTickets = sqliteTable(
+  "iteration_tickets",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    gameId: integer("game_id").notNull(),
+    reportId: integer("report_id"),
+    reporterId: integer("reporter_id").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail").notNull(),
+    status: text("status", { enum: ["open", "in_progress", "resolved"] })
+      .default("open")
+      .notNull(),
+    targetVersion: text("target_version"),
+    resolvedVersionId: integer("resolved_version_id"),
+    resolutionNote: text("resolution_note"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$defaultFn(() => new Date())
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("iteration_tickets_game_status_idx").on(table.gameId, table.status),
+    uniqueIndex("iteration_tickets_report_idx").on(table.reportId),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type PublicUser = Omit<User, "passwordHash">;
 export type InsertUser = typeof users.$inferInsert;
@@ -915,3 +1010,6 @@ export type PartnerRole = typeof partnerRoles.$inferSelect;
 export type PartnerApplication = typeof partnerApplications.$inferSelect;
 export type BrandContest = typeof brandContests.$inferSelect;
 export type BrandContestEntry = typeof brandContestEntries.$inferSelect;
+export type PromoterAttribution = typeof promoterAttributions.$inferSelect;
+export type InviteRelation = typeof inviteRelations.$inferSelect;
+export type IterationTicket = typeof iterationTickets.$inferSelect;
