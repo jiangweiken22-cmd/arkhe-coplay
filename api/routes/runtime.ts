@@ -48,6 +48,27 @@ const ARKHE_RUNTIME_BRIDGE_SCRIPT = `<script data-arkhe-runtime-bridge>
     pause: { key: "Escape", code: "Escape", keyCode: 27 }
   };
 
+  // WebGL 作品若未开启 preserveDrawingBuffer，渲染循环后缓冲被清空，toDataURL 抓到黑帧。
+  // 在作品创建上下文前补齐该属性，让高光流截帧与 9:16 录屏对 WebGL 作品同样有效。
+  // ponytail: 补默认属性即可，代价是 WebGL 少一点交换优化；preserveDrawingBuffer: false 显式传入者仍尊重其选择。
+  try {
+    var proto = window.HTMLCanvasElement && window.HTMLCanvasElement.prototype;
+    if (proto && typeof proto.getContext === "function" && !proto.__arkhePatchedGetContext) {
+      var nativeGetContext = proto.getContext;
+      proto.getContext = function (contextType, contextAttributes) {
+        if (contextType === "webgl" || contextType === "webgl2" || contextType === "experimental-webgl") {
+          var attrs = contextAttributes || {};
+          if (attrs.preserveDrawingBuffer === undefined) {
+            attrs.preserveDrawingBuffer = true;
+          }
+          return nativeGetContext.call(this, contextType, attrs);
+        }
+        return nativeGetContext.call(this, contextType, contextAttributes);
+      };
+      proto.__arkhePatchedGetContext = true;
+    }
+  } catch (_) {}
+
   function postToParent(payload) {
     try {
       if (window.parent && window.parent !== window) {
@@ -151,6 +172,13 @@ const ARKHE_RUNTIME_BRIDGE_SCRIPT = `<script data-arkhe-runtime-bridge>
 export function injectArkheRuntimeBridge(html: string): string {
   if (html.includes("data-arkhe-runtime-bridge")) {
     return html;
+  }
+  // 必须抢在作品脚本创建 WebGL 上下文之前执行，否则 getContext 补丁对已建上下文无效，
+  // 因此优先注入到 <head> 开标签之后；没有 head 时才回落到 </body> 前或末尾追加。
+  const headOpen = html.match(/<head[^>]*>/i);
+  if (headOpen && typeof headOpen.index === "number") {
+    const at = headOpen.index + headOpen[0].length;
+    return `${html.slice(0, at)}\n${ARKHE_RUNTIME_BRIDGE_SCRIPT}${html.slice(at)}`;
   }
   const closeBodyMatches = [...html.matchAll(/<\/body>/gi)];
   const lastMatch = closeBodyMatches[closeBodyMatches.length - 1];

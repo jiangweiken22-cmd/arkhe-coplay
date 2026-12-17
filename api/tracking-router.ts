@@ -18,6 +18,18 @@ async function hasEvent(sessionId: string, type: "impression" | "start" | "effec
   return rows.length > 0;
 }
 
+/**
+ * 客户端自报时长只是上报意图，不可信：一次 `durationSeconds: 86400` 就能刷满 30s 有效体验
+ * 与 60s 试玩官门禁。服务端用会话 `startedAt` 的真实墙钟时间夹住上限。
+ * ponytail: 墙钟夹紧即可挡住单请求刷分，不引签名表；真要防「挂机不玩」须加输入熵抽检。
+ */
+export function clampReportedSeconds(reported: number, startedAt: Date, now: Date = new Date()): number {
+  const elapsed = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+  // 容忍 2s 时钟漂移与网络延迟，避免刚好卡在阈值的真实玩家被判负
+  const ceiling = Math.max(0, elapsed + 2);
+  return Math.max(0, Math.min(reported, ceiling));
+}
+
 export const trackingRouter = createRouter({
   impression: publicQuery.input(eventInput).mutation(async ({ ctx, input }) => {
     if (await hasEvent(input.sessionId, "impression")) return { recorded: false };
@@ -47,20 +59,22 @@ export const trackingRouter = createRouter({
       return { recorded: true };
     }
     if (!session) throw new TRPCError({ code: "BAD_REQUEST", message: "请先启动体验" });
+    const seconds = clampReportedSeconds(input.durationSeconds, session.startedAt);
+    if (input.type === "effective" && seconds < 30) throw new TRPCError({ code: "BAD_REQUEST", message: "有效体验至少持续 30 秒" });
     if (await hasEvent(input.sessionId, input.type)) return { recorded: false };
     await db.insert(gameEvents).values({
       gameId: input.gameId, sessionId: input.sessionId, userId: ctx.user?.id ?? session.userId,
-      type: input.type, source: input.source, durationSeconds: input.durationSeconds,
+      type: input.type, source: input.source, durationSeconds: seconds,
     });
     await db.update(playSessions).set({
-      durationSeconds: Math.max(session.durationSeconds, input.durationSeconds),
-      effective: session.effective || input.type === "effective" || input.durationSeconds >= 30,
+      durationSeconds: Math.max(session.durationSeconds, seconds),
+      effective: session.effective || seconds >= 30,
       completed: session.completed || input.type === "complete",
       lastActiveAt: new Date(),
     }).where(eq(playSessions.id, input.sessionId));
     const rewardUserId = session.userId ?? ctx.user?.id;
     const rewards: Promise<unknown>[] = [];
-    if (input.type === "effective" || input.durationSeconds >= 30) rewards.push(awardPoints({ userId: rewardUserId, sourceKey: "effective_play", sourceId: input.gameId, note: "完成 30 秒有效体验" }));
+    if (seconds >= 30) rewards.push(awardPoints({ userId: rewardUserId, sourceKey: "effective_play", sourceId: input.gameId, note: "完成 30 秒有效体验" }));
     if (input.type === "complete") rewards.push(awardPoints({ userId: rewardUserId, sourceKey: "complete", sourceId: input.gameId, note: "首次真实完成一局游戏或一次应用任务" }));
     await Promise.all(rewards);
     return { recorded: true };
@@ -71,12 +85,13 @@ export const trackingRouter = createRouter({
     const db = getDb();
     const [session] = await db.select().from(playSessions).where(and(eq(playSessions.id, input.sessionId), eq(playSessions.gameId, input.gameId))).limit(1);
     if (!session) throw new TRPCError({ code: "BAD_REQUEST", message: "体验会话不存在" });
+    const seconds = clampReportedSeconds(input.durationSeconds, session.startedAt);
     await db.update(playSessions).set({
-      durationSeconds: Math.max(session.durationSeconds, input.durationSeconds),
-      effective: session.effective || input.durationSeconds >= 30,
+      durationSeconds: Math.max(session.durationSeconds, seconds),
+      effective: session.effective || seconds >= 30,
       lastActiveAt: new Date(),
     }).where(eq(playSessions.id, input.sessionId));
-    if (input.durationSeconds >= 30) await awardPoints({ userId: session.userId ?? ctx.user?.id, sourceKey: "effective_play", sourceId: input.gameId, note: "完成 30 秒有效体验" });
-    return { ok: true };
+    if (seconds >= 30) await awardPoints({ userId: session.userId ?? ctx.user?.id, sourceKey: "effective_play", sourceId: input.gameId, note: "完成 30 秒有效体验" });
+    return { ok: true, durationSeconds: seconds };
   }),
 });

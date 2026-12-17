@@ -45,6 +45,11 @@ describe("runtime HTML bridge injection & execution", () => {
     expect(injected).toContain("<script data-arkhe-runtime-bridge>");
     expect(injected.indexOf("data-arkhe-runtime-bridge")).toBeLessThan(injected.indexOf("</body>"));
 
+    // 有 <head> 时必须抢在作品脚本之前注入，否则 getContext 补丁对已建 WebGL 上下文无效
+    const withHead = "<!doctype html><html><head><script src='game.js'></script></head><body><canvas></canvas></body></html>";
+    const headInjected = injectArkheRuntimeBridge(withHead);
+    expect(headInjected.indexOf("data-arkhe-runtime-bridge")).toBeLessThan(headInjected.indexOf("game.js"));
+
     const secondPass = injectArkheRuntimeBridge(injected);
     expect(secondPass).toBe(injected);
     expect(secondPass.match(/data-arkhe-runtime-bridge/g)).toHaveLength(1);
@@ -191,5 +196,73 @@ describe("runtime HTML bridge injection & execution", () => {
       requestId: 8,
       dataUrl: null,
     });
+  });
+
+  it("patches getContext so WebGL works keep preserveDrawingBuffer and 2d is untouched", () => {
+    const scriptCode = extractBridgeScript(
+      injectArkheRuntimeBridge("<html><head></head><body><canvas></canvas></body></html>"),
+    );
+
+    const calls: Array<{ type: string; attrs: unknown }> = [];
+    const proto: Record<string, unknown> = {
+      getContext(type: string, attrs: unknown) {
+        calls.push({ type, attrs });
+        return { type, attrs };
+      },
+    };
+
+    vm.runInNewContext(scriptCode, {
+      window: {
+        parent: { postMessage: vi.fn() },
+        addEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+        HTMLCanvasElement: { prototype: proto },
+      },
+      document: {
+        readyState: "complete",
+        addEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+        querySelectorAll: vi.fn(() => []),
+      },
+      KeyboardEvent: class {},
+    });
+
+    const getContext = proto.getContext as (t: string, a?: unknown) => unknown;
+
+    // WebGL variants get preserveDrawingBuffer filled in, so toDataURL never grabs a cleared black frame
+    for (const type of ["webgl", "webgl2", "experimental-webgl"]) {
+      getContext(type);
+      expect(calls.at(-1)).toEqual({ type, attrs: { preserveDrawingBuffer: true } });
+    }
+
+    // An explicit false is the work's own choice and must survive
+    getContext("webgl", { preserveDrawingBuffer: false, antialias: true });
+    expect(calls.at(-1)).toEqual({
+      type: "webgl",
+      attrs: { preserveDrawingBuffer: false, antialias: true },
+    });
+
+    // 2d contexts pass through verbatim, including an absent attrs argument
+    getContext("2d");
+    expect(calls.at(-1)).toEqual({ type: "2d", attrs: undefined });
+
+    // Re-running the bridge must not wrap getContext twice
+    const onceWrapped = proto.getContext;
+    vm.runInNewContext(scriptCode, {
+      window: {
+        parent: { postMessage: vi.fn() },
+        addEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+        HTMLCanvasElement: { prototype: proto },
+      },
+      document: {
+        readyState: "complete",
+        addEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+        querySelectorAll: vi.fn(() => []),
+      },
+      KeyboardEvent: class {},
+    });
+    expect(proto.getContext).toBe(onceWrapped);
   });
 });
