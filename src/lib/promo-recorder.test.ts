@@ -3,6 +3,7 @@ import {
   OUTRO_DURATION_SECONDS,
   PROMO_HEIGHT,
   PROMO_WIDTH,
+  buildPromoShareUrl,
   createIframeFrameBridge,
   drawPromoFrame,
   generateSocialCopyPack,
@@ -76,6 +77,29 @@ describe("promo-recorder social copy packs", () => {
       expect(pack.fullText).toContain(pack.shareUrl);
     }
   });
+
+  it("appends promoter ref attribution code to shareUrl and copy packs when provided", () => {
+    const url = buildPromoShareUrl({
+      slug: "neon-pinball",
+      origin: "https://coplay.arkhe.app",
+      refCode: "cp12x7f3a9",
+    });
+    expect(url).toBe("https://coplay.arkhe.app/?project=neon-pinball&from=coplay_clip&ref=cp12x7f3a9");
+
+    const pack = generateSocialCopyPack({
+      title: "霓虹弹珠工坊",
+      slug: "neon-pinball",
+      tagline: "物理碰撞解压弹球",
+      creatorName: "林深 Studio",
+      genre: "动作",
+      contentKind: "game",
+      channel: "douyin",
+      origin: "https://coplay.arkhe.app",
+      refCode: "cp12x7f3a9",
+    });
+    expect(pack.shareUrl).toContain("&ref=cp12x7f3a9");
+    expect(pack.fullText).toContain("&ref=cp12x7f3a9");
+  });
 });
 
 describe("promo-recorder 9:16 frame & outro compositor", () => {
@@ -113,12 +137,18 @@ describe("promo-recorder 9:16 frame & outro compositor", () => {
       genre: "解谜",
       slug: "star-beacon",
       contentKind: "game",
+      origin: "https://coplay.arkhe.app",
+      refCode: "cp9a8b7c",
     });
     expect(res.isOutro).toBe(true);
     expect(res.outroAlpha).toBeGreaterThan(0.9);
+    expect(res.shareUrl).toBe("https://coplay.arkhe.app/?project=star-beacon&from=coplay_clip&ref=cp9a8b7c");
     expect(fillTexts.some((t) => t.includes("CO-BRANDED OUTRO"))).toBe(true);
     expect(fillTexts.some((t) => t.includes("ArkheCoplay｜扫码/搜同款刷到即玩"))).toBe(true);
     expect(fillTexts.some((t) => t.includes("#star-beacon"))).toBe(true);
+    expect(fillTexts.some((t) => t.includes("带量 5%"))).toBe(true);
+    // Real QR code renders hundreds of high-contrast module rectangles (replaces fake 5x5 grid)
+    expect((ctx.fillRect as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(200);
   });
 });
 

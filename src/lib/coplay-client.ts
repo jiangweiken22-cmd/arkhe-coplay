@@ -1,210 +1,61 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  MIN_CREATOR_BPS,
+  POINT_REWARDS,
+  PROMOTER_SHARE_BPS,
+  parseRefCode,
+  type CoplayAccessResponse as ContractAccessResponse,
+  type CoplayCheckoutResponse as ContractCheckoutResponse,
+  type CoplayHubResponse as ContractHubResponse,
+  type CreateCampaignInput,
+  type CreateContestInput,
+  type DeliverMilestoneInput,
+  type ForkGameInput,
+  type PaymentProvider,
+  type PlaytestAnnotation as ContractPlaytestAnnotation,
+  type RecipientRole,
+  type RedeemPointsInput,
+  type ReportToTicketInput,
+  type ResolveTicketInput,
+  type SettlementStatus,
+  type SplitPosting,
+  type SplitPreviewItem as ContractSplitPreviewItem,
+  type SponsorContestInput,
+  type UnlockReason as ContractUnlockReason,
+} from "@contracts/coplay";
 
 /* ==========================================================================
-   源创 · ArkheCoplay /api/coplay/* 冻结共享契约客户端（v2.0）
-   所有字段与 phase1-3-shared-contract.md §2.1–§2.8 保持 100% 严格一致
+   源创 · ArkheCoplay /api/coplay/* 冻结共享契约客户端（Wave 3 完整闭环）
+   所有请求/响应类型严格对齐 contracts/coplay.ts
    ========================================================================== */
 
-export type UnlockReason =
-  | "free"
-  | "creator"
-  | "partner"
-  | "single_purchase"
-  | "monthly_pass"
-  | "crowdfund_backer"
-  | "admin"
-  | "trial_only";
-
-export type CoplayProvider =
-  | "mock_instant"
-  | "wechat_split"
-  | "alipay_royalty"
-  | "stripe_connect";
-
-export type SplitRecipientRole = "creator" | "partner" | "platform";
-
-export interface SplitPreviewItem {
-  role: SplitRecipientRole;
-  userId: number | null;
-  displayName: string;
-  bps: number;
-}
-
-export interface CoplayAccessResponse {
-  gameId: number;
-  freeTrialSeconds: number;
-  singleUnlockPriceCents: number;
-  passMonthlyPriceCents: number;
-  unlocked: boolean;
-  unlockReason: UnlockReason;
-  subscription: { planKey: string; expiresAt: number } | null;
-  playtestedSeconds: number;
-  playtesterEligible: boolean;
-  splitPreview: SplitPreviewItem[];
-}
+export type UnlockReason = ContractUnlockReason;
+export type CoplayProvider = PaymentProvider;
+export type SplitRecipientRole = RecipientRole;
+export type SplitPreviewItem = ContractSplitPreviewItem;
+export type CoplayAccessResponse = ContractAccessResponse;
+export type CoplayCheckoutPosting = SplitPosting;
+export type CoplayCheckoutResponse = ContractCheckoutResponse;
+export type PlaytestAnnotation = ContractPlaytestAnnotation;
+export type CoplayHubResponse = ContractHubResponse;
+export type {
+  CreateCampaignInput,
+  CreateContestInput,
+  DeliverMilestoneInput,
+  ForkGameInput,
+  RedeemPointsInput,
+  ReportToTicketInput,
+  ResolveTicketInput,
+  SettlementStatus,
+  SponsorContestInput,
+};
 
 export interface CoplayCheckoutRequest {
   mode: "single_game" | "monthly_pass";
   gameId?: number;
   provider: CoplayProvider;
   idempotencyKey?: string;
-}
-
-export interface CoplayCheckoutPosting {
-  recipientRole: SplitRecipientRole;
-  recipientId: number | null;
-  recipientName: string;
-  bps: number;
-  amountCents: number;
-}
-
-export interface CoplayCheckoutResponse {
-  ok: true;
-  orderNo: string;
-  mode: "single_game" | "monthly_pass";
-  amountCents: number;
-  provider: CoplayProvider;
-  unlocked: boolean;
-  expiresAt: number | null;
-  postings: CoplayCheckoutPosting[];
-}
-
-export interface PlaytestAnnotation {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  label: string;
-}
-
-export interface CoplayHubResponse {
-  brand: { zhName: "源创"; enName: "ArkheCoplay"; fullTitle: "源创 · ArkheCoplay" };
-  mySummary: {
-    authenticated: boolean;
-    userId: number | null;
-    activePass: { planKey: string; expiresAt: number } | null;
-    unlockedGameIds: number[];
-    playtestReportCount: number;
-    backedTotalCents: number;
-    activePartnerCount: number;
-  };
-  playtestBounties: Array<{
-    gameId: number;
-    gameSlug: string;
-    gameTitle: string;
-    contentKind: "game" | "application";
-    creatorName: string;
-    rewardPoints: number;
-    requiredSeconds: 60;
-    myPlayedSeconds: number;
-    eligible: boolean;
-    reportCount: number;
-    avgFunScore: number;
-  }>;
-  recentPlaytestReports: Array<{
-    id: number;
-    gameId: number;
-    gameSlug: string;
-    gameTitle: string;
-    testerId: number;
-    testerName: string;
-    playedSeconds: number;
-    funScore: number;
-    clarityScore: number;
-    difficultyScore: number;
-    stabilityScore: number;
-    verdict: string;
-    annotations: PlaytestAnnotation[];
-    screenshotDataUrl: string | null;
-    rewardPoints: number;
-    createdAt: number;
-  }>;
-  campaigns: Array<{
-    id: number;
-    gameId: number;
-    gameSlug: string;
-    gameTitle: string;
-    creatorId: number;
-    creatorName: string;
-    title: string;
-    summary: string;
-    goalCents: number;
-    raisedCents: number;
-    backerCount: number;
-    status: "active" | "funded" | "completed";
-    tiers: Array<{ key: string; title: string; amountCents: number; perk: string }>;
-    milestones: Array<{
-      id: number;
-      campaignId: number;
-      title: string;
-      unlockPercent: number;
-      status: "locked" | "unlocked" | "delivered";
-    }>;
-  }>;
-  partnerRoles: Array<{
-    id: number;
-    gameId: number;
-    gameSlug: string;
-    gameTitle: string;
-    creatorId: number;
-    creatorName: string;
-    roleTitle: string;
-    skills: string;
-    shareBps: number;
-    commitment: string;
-    status: "open" | "contracted" | "closed";
-    partnerUserId: number | null;
-    partnerName: string | null;
-    applications: Array<{
-      id: number;
-      roleId: number;
-      applicantId: number;
-      applicantName: string;
-      pitch: string;
-      portfolioUrl: string | null;
-      status: "pending" | "accepted" | "rejected";
-      createdAt: number;
-    }>;
-  }>;
-  ipLeaderboard: Array<{
-    rank: number;
-    gameId: number;
-    gameSlug: string;
-    gameTitle: string;
-    contentKind: "game" | "application";
-    seriesTitle: string | null;
-    creatorName: string;
-    ipHeatScore: number;
-    plays: number;
-    effectiveRatePercent: number;
-    raisedCents: number;
-    stageLabel: string;
-  }>;
-  contests: Array<{
-    id: number;
-    slug: string;
-    title: string;
-    sponsorBrand: string;
-    theme: string;
-    prizePoolCents: number;
-    revenueShareBps: number;
-    deadlineAt: number;
-    entryCount: number;
-    status: "open" | "judging" | "settled";
-  }>;
-  ledgerEntries: Array<{
-    id: number;
-    orderNo: string;
-    sourceType: "single_game" | "monthly_pass" | "crowdfund_pledge" | "contest_sponsor";
-    gameId: number | null;
-    gameTitle: string | null;
-    recipientRole: SplitRecipientRole;
-    recipientName: string;
-    bps: number;
-    amountCents: number;
-    provider: string;
-    createdAt: number;
-  }>;
+  ref?: string | null;
 }
 
 export interface PlaytestReportRequest {
@@ -232,6 +83,7 @@ export interface CampaignPledgeRequest {
   amountCents: number;
   note?: string;
   provider: CoplayProvider;
+  ref?: string | null;
 }
 
 export interface CampaignPledgeResponse {
@@ -243,6 +95,19 @@ export interface CampaignPledgeResponse {
   status: "active" | "funded" | "completed";
   unlockedMilestones: number;
   gameUnlocked: boolean;
+}
+
+export interface CreateCampaignResponse {
+  ok: true;
+  campaignId: number;
+}
+
+export interface DeliverMilestoneResponse {
+  ok: true;
+  milestoneId: number;
+  status: "delivered";
+  deliveryNote?: string;
+  deliveredAt?: number;
 }
 
 export interface CreatePartnerRoleRequest {
@@ -310,6 +175,73 @@ export interface ContestEntryResponse {
   entryCount: number;
 }
 
+export interface CreateContestResponse {
+  ok: true;
+  contestId: number;
+  slug?: string;
+}
+
+export interface SponsorContestResponse {
+  ok: true;
+  contestId: number;
+  orderNo?: string;
+  prizePoolCents?: number;
+  postings?: SplitPosting[];
+}
+
+export interface CoplayAttributionRequest {
+  ref: string;
+  gameId?: number;
+  source?: string;
+}
+
+export interface CoplayAttributionResponse {
+  ok: true;
+  ref?: string;
+  promoterId?: number;
+  recorded?: boolean;
+}
+
+export interface SettleLedgerRequest {
+  entryId?: number;
+  entryIds?: number[];
+  status: "reconciled" | "paid";
+}
+
+export interface SettleLedgerResponse {
+  ok: true;
+  updatedCount?: number;
+  status: "reconciled" | "paid";
+}
+
+export interface RedeemPointsResponse {
+  ok: true;
+  rewardKey: string;
+  costPoints?: number;
+  remainingPoints?: number;
+  pointBalance?: number;
+  message?: string;
+}
+
+export interface ForkGameResponse {
+  ok: true;
+  gameId: number;
+  slug: string;
+  title?: string;
+  parentGameId?: number;
+}
+
+export interface ReportToTicketResponse {
+  ok: true;
+  ticketId: number;
+}
+
+export interface ResolveTicketResponse {
+  ok: true;
+  ticketId: number;
+  status: "resolved";
+}
+
 export class CoplayApiError extends Error {
   status: number;
   code?: string;
@@ -364,7 +296,14 @@ export function unlockReasonLabel(reason: UnlockReason): string {
 export function roleLabel(role: SplitRecipientRole): string {
   if (role === "creator") return "主创";
   if (role === "partner") return "开发搭子";
+  if (role === "promoter") return "推广人流量红利";
   return "平台算力池";
+}
+
+export function settlementStatusLabel(status: SettlementStatus | string | undefined): string {
+  if (status === "paid") return "已打款";
+  if (status === "reconciled") return "已对账";
+  return "待对账";
 }
 
 export function sourceTypeLabel(
@@ -377,6 +316,58 @@ export function sourceTypeLabel(
     contest_sponsor: "联名赛事奖池",
   };
   return map[sourceType];
+}
+
+/**
+ * 结合当前生效的推广归因 ref，将 3 角色预览动态合成为严格 10000 bps 的 4 角色预览
+ * （主创 / 开发搭子 / 推广人流量红利 / 平台 = 10000 bps），推广人红利从主创让渡且保证主创 >= MIN_CREATOR_BPS。
+ */
+export function applyPromoterToSplitPreview(
+  baseSplit: SplitPreviewItem[],
+  activeRef: string | null | undefined,
+  currentUserId?: number | null,
+): SplitPreviewItem[] {
+  if (!activeRef) return baseSplit;
+  const promoterUserId = parseRefCode(activeRef);
+  if (!promoterUserId) return baseSplit;
+  if (currentUserId && promoterUserId === currentUserId) return baseSplit;
+  if (baseSplit.some((item) => item.role === "promoter")) return baseSplit;
+
+  const creatorIdx = baseSplit.findIndex((item) => item.role === "creator");
+  if (creatorIdx < 0) return baseSplit;
+  const creator = baseSplit[creatorIdx]!;
+  if (creator.userId && creator.userId === promoterUserId) return baseSplit;
+
+  const headroom = Math.max(0, creator.bps - MIN_CREATOR_BPS);
+  const promoterBps = Math.min(PROMOTER_SHARE_BPS, headroom);
+  if (promoterBps <= 0) return baseSplit;
+
+  const next: SplitPreviewItem[] = [];
+  for (let i = 0; i < baseSplit.length; i += 1) {
+    const item = baseSplit[i]!;
+    if (i === creatorIdx) {
+      next.push({ ...item, bps: item.bps - promoterBps });
+    } else if (item.role === "platform") {
+      next.push({
+        role: "promoter",
+        userId: promoterUserId,
+        displayName: `推广归因 (${activeRef})`,
+        bps: promoterBps,
+      });
+      next.push(item);
+    } else {
+      next.push(item);
+    }
+  }
+  if (!next.some((item) => item.role === "promoter")) {
+    next.push({
+      role: "promoter",
+      userId: promoterUserId,
+      displayName: `推广归因 (${activeRef})`,
+      bps: promoterBps,
+    });
+  }
+  return next;
 }
 
 /**
@@ -436,6 +427,10 @@ export function buildFallbackHub(): CoplayHubResponse {
       playtestReportCount: 0,
       backedTotalCents: 0,
       activePartnerCount: 0,
+      refCode: null,
+      promoterEarnedCents: 0,
+      invitedPlayerCount: 0,
+      pointBalance: 0,
     },
     playtestBounties: [],
     recentPlaytestReports: [],
@@ -444,6 +439,62 @@ export function buildFallbackHub(): CoplayHubResponse {
     ipLeaderboard: [],
     contests: [],
     ledgerEntries: [],
+    iterationTickets: [],
+    trafficPool: [],
+    pointRewards: POINT_REWARDS.map((item) => ({
+      key: item.key,
+      title: item.title,
+      description: item.description,
+      costPoints: item.costPoints,
+      affordable: false,
+    })),
+  };
+}
+
+function normalizeHubResponse(raw: Partial<CoplayHubResponse> | null | undefined): CoplayHubResponse {
+  const fallback = buildFallbackHub();
+  if (!raw) return fallback;
+  const pointBalance = raw.mySummary?.pointBalance ?? 0;
+  return {
+    brand: raw.brand ?? fallback.brand,
+    mySummary: {
+      ...fallback.mySummary,
+      ...(raw.mySummary ?? {}),
+      refCode: raw.mySummary?.refCode ?? null,
+      promoterEarnedCents: raw.mySummary?.promoterEarnedCents ?? 0,
+      invitedPlayerCount: raw.mySummary?.invitedPlayerCount ?? 0,
+      pointBalance,
+    },
+    playtestBounties: raw.playtestBounties ?? [],
+    recentPlaytestReports: raw.recentPlaytestReports ?? [],
+    campaigns: (raw.campaigns ?? []).map((camp) => ({
+      ...camp,
+      milestones: (camp.milestones ?? []).map((ms) => ({
+        ...ms,
+        deliveryNote: ms.deliveryNote ?? null,
+        deliveredAt: ms.deliveredAt ?? null,
+      })),
+    })),
+    partnerRoles: raw.partnerRoles ?? [],
+    ipLeaderboard: raw.ipLeaderboard ?? [],
+    contests: raw.contests ?? [],
+    ledgerEntries: (raw.ledgerEntries ?? []).map((entry) => ({
+      ...entry,
+      settlementStatus: entry.settlementStatus ?? "pending",
+      settledAt: entry.settledAt ?? null,
+    })),
+    iterationTickets: raw.iterationTickets ?? [],
+    trafficPool: raw.trafficPool ?? [],
+    pointRewards:
+      raw.pointRewards && raw.pointRewards.length > 0
+        ? raw.pointRewards
+        : POINT_REWARDS.map((item) => ({
+            key: item.key,
+            title: item.title,
+            description: item.description,
+            costPoints: item.costPoints,
+            affordable: pointBalance >= item.costPoints,
+          })),
   };
 }
 
@@ -484,8 +535,12 @@ async function coplayRequest<T>(path: string, init?: RequestInit): Promise<T> {
 export async function fetchCoplayAccess(
   gameId: number,
   sessionId?: string,
+  ref?: string | null,
 ): Promise<CoplayAccessResponse> {
-  const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : "";
+  const search = new URLSearchParams();
+  if (sessionId) search.set("sessionId", sessionId);
+  if (ref) search.set("ref", ref);
+  const qs = search.toString() ? `?${search.toString()}` : "";
   return coplayRequest<CoplayAccessResponse>(`/api/coplay/access/${gameId}${qs}`, {
     method: "GET",
   });
@@ -493,7 +548,19 @@ export async function fetchCoplayAccess(
 
 export async function fetchCoplayHub(gameId?: number): Promise<CoplayHubResponse> {
   const qs = typeof gameId === "number" ? `?gameId=${gameId}` : "";
-  return coplayRequest<CoplayHubResponse>(`/api/coplay/hub${qs}`, { method: "GET" });
+  const raw = await coplayRequest<Partial<CoplayHubResponse>>(`/api/coplay/hub${qs}`, {
+    method: "GET",
+  });
+  return normalizeHubResponse(raw);
+}
+
+export async function postCoplayAttribution(
+  payload: CoplayAttributionRequest,
+): Promise<CoplayAttributionResponse> {
+  return coplayRequest<CoplayAttributionResponse>("/api/coplay/attributions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function postCoplayCheckout(payload: CoplayCheckoutRequest): Promise<CoplayCheckoutResponse> {
@@ -510,8 +577,24 @@ export async function postPlaytestReport(payload: PlaytestReportRequest): Promis
   });
 }
 
+export async function postCreateCampaign(payload: CreateCampaignInput): Promise<CreateCampaignResponse> {
+  return coplayRequest<CreateCampaignResponse>("/api/coplay/campaigns", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function postCampaignPledge(payload: CampaignPledgeRequest): Promise<CampaignPledgeResponse> {
   return coplayRequest<CampaignPledgeResponse>("/api/coplay/campaigns/pledge", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postDeliverMilestone(
+  payload: DeliverMilestoneInput,
+): Promise<DeliverMilestoneResponse> {
+  return coplayRequest<DeliverMilestoneResponse>("/api/coplay/milestones/deliver", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -547,8 +630,57 @@ export async function postPromoClip(payload: PromoClipRequest): Promise<PromoCli
   });
 }
 
+export async function postCreateContest(payload: CreateContestInput): Promise<CreateContestResponse> {
+  return coplayRequest<CreateContestResponse>("/api/coplay/contests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postSponsorContest(payload: SponsorContestInput): Promise<SponsorContestResponse> {
+  return coplayRequest<SponsorContestResponse>("/api/coplay/contests/sponsor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function postContestEntry(payload: ContestEntryRequest): Promise<ContestEntryResponse> {
   return coplayRequest<ContestEntryResponse>("/api/coplay/contests/enter", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postSettleLedger(payload: SettleLedgerRequest): Promise<SettleLedgerResponse> {
+  return coplayRequest<SettleLedgerResponse>("/api/coplay/ledger/settle", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postRedeemPoints(payload: RedeemPointsInput): Promise<RedeemPointsResponse> {
+  return coplayRequest<RedeemPointsResponse>("/api/coplay/points/redeem", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postForkGame(payload: ForkGameInput): Promise<ForkGameResponse> {
+  return coplayRequest<ForkGameResponse>("/api/coplay/games/fork", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postReportToTicket(payload: ReportToTicketInput): Promise<ReportToTicketResponse> {
+  return coplayRequest<ReportToTicketResponse>("/api/coplay/tickets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function postResolveTicket(payload: ResolveTicketInput): Promise<ResolveTicketResponse> {
+  return coplayRequest<ResolveTicketResponse>("/api/coplay/tickets/resolve", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -561,15 +693,16 @@ export function useCoplayAccess(
   creatorName?: string,
   enabled = true,
   sessionId?: string,
+  ref?: string | null,
 ) {
   const query = useQuery({
-    queryKey: ["coplay", "access", gameId, sessionId ?? null],
+    queryKey: ["coplay", "access", gameId, sessionId ?? null, ref ?? null],
     enabled: enabled && typeof gameId === "number" && gameId > 0,
     retry: false,
     staleTime: 15_000,
     queryFn: async () => {
       try {
-        return await fetchCoplayAccess(gameId!, sessionId);
+        return await fetchCoplayAccess(gameId!, sessionId, ref);
       } catch (error) {
         if (error instanceof CoplayApiError && (error.status === 404 || error.status >= 500)) {
           return buildFallbackAccess(gameId!, creatorName);
@@ -624,10 +757,30 @@ export function useSubmitPlaytestReport() {
   });
 }
 
+export function useCreateCampaign() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postCreateCampaign,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
 export function useCampaignPledge() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: postCampaignPledge,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useDeliverMilestone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postDeliverMilestone,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["coplay"] });
     },
@@ -674,10 +827,80 @@ export function useRegisterPromoClip() {
   });
 }
 
+export function useCreateContest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postCreateContest,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useSponsorContest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postSponsorContest,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
 export function useEnterContest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: postContestEntry,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useSettleLedger() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postSettleLedger,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useRedeemPoints() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postRedeemPoints,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useForkGame() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postForkGame,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useReportToTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postReportToTicket,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["coplay"] });
+    },
+  });
+}
+
+export function useResolveTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postResolveTicket,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["coplay"] });
     },

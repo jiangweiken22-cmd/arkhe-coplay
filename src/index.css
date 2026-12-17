@@ -699,6 +699,7 @@ img {
 }
 .discovery-rail button,
 .discovery-rail a {
+  position: relative;
   width: 46px;
   height: 46px;
   display: grid;
@@ -710,6 +711,23 @@ img {
   backdrop-filter: blur(12px);
   cursor: pointer;
   transition: transform 0.18s, background-color 0.18s, color 0.18s, border-color 0.18s;
+}
+.discovery-rail .rail-active {
+  border-color: rgba(217, 107, 39, 0.85);
+  background: rgba(217, 107, 39, 0.2);
+}
+.discovery-rail .rail-count {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(17, 17, 19, 0.92);
+  border: 1px solid rgba(245, 243, 238, 0.16);
+  color: #f5f3ee;
+  font: 600 9px/1.4 "IBM Plex Mono", monospace;
+  white-space: nowrap;
 }
 .discovery-rail button:hover,
 .discovery-rail a:hover {

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Crosshair, Trash2 } from "lucide-react";
+import { Aperture, Camera, Crosshair, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { PlaytestAnnotation } from "@/lib/coplay-client";
+import { captureSingleSandboxFrame } from "@/lib/promo-recorder";
 
 const BOARD_W = 560;
 const BOARD_H = 315;
@@ -13,12 +15,14 @@ export function PlaytestAnnotator({
   annotations,
   onChange,
   onSnapshotChange,
+  iframeRef,
 }: {
   coverUrl?: string | null;
   gameTitle: string;
   annotations: PlaytestAnnotation[];
   onChange: (next: PlaytestAnnotation[]) => void;
   onSnapshotChange: (dataUrl: string | null) => void;
+  iframeRef?: React.RefObject<HTMLIFrameElement | null>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
@@ -26,15 +30,21 @@ export function PlaytestAnnotator({
   const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const [imgVersion, setImgVersion] = useState(0);
+  const [liveFrameUrl, setLiveFrameUrl] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
+
+  const activeBgUrl = liveFrameUrl || coverUrl || null;
 
   useEffect(() => {
     bgImgRef.current = null;
-    if (!coverUrl) {
+    if (!activeBgUrl) {
       setImgVersion((v) => v + 1);
       return;
     }
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (!activeBgUrl.startsWith("data:")) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => {
       bgImgRef.current = img;
       setImgVersion((v) => v + 1);
@@ -43,8 +53,8 @@ export function PlaytestAnnotator({
       bgImgRef.current = null;
       setImgVersion((v) => v + 1);
     };
-    img.src = coverUrl;
-  }, [coverUrl]);
+    img.src = activeBgUrl;
+  }, [activeBgUrl]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -62,7 +72,7 @@ export function PlaytestAnnotator({
       const dw = img.naturalWidth * scale;
       const dh = img.naturalHeight * scale;
       ctx.drawImage(img, (BOARD_W - dw) / 2, (BOARD_H - dh) / 2, dw, dh);
-      ctx.fillStyle = "rgba(17, 17, 19, 0.24)";
+      ctx.fillStyle = liveFrameUrl ? "rgba(17, 17, 19, 0.12)" : "rgba(17, 17, 19, 0.24)";
       ctx.fillRect(0, 0, BOARD_W, BOARD_H);
     } else {
       ctx.fillStyle = "#F5F3EE";
@@ -111,11 +121,29 @@ export function PlaytestAnnotator({
     }
 
     try {
-      onSnapshotChange(annotations.length > 0 ? canvas.toDataURL("image/png") : null);
+      const shouldEmit = annotations.length > 0 || Boolean(liveFrameUrl);
+      onSnapshotChange(shouldEmit ? canvas.toDataURL("image/png") : null);
     } catch {
       onSnapshotChange(null);
     }
-  }, [annotations, draftBox, gameTitle, imgVersion, onSnapshotChange]);
+  }, [annotations, draftBox, gameTitle, imgVersion, liveFrameUrl, onSnapshotChange]);
+
+  const handleCaptureLiveFrame = async () => {
+    if (capturing) return;
+    setCapturing(true);
+    try {
+      const frame = await captureSingleSandboxFrame(iframeRef?.current ?? null, 800);
+      if (frame) {
+        setLiveFrameUrl(frame);
+        toast.success("已抓取当前沙箱实机运行帧作为标注底图！");
+      } else {
+        setLiveFrameUrl(null);
+        toast.info("当前无活跃沙箱 Canvas 帧，已优雅回退至作品封面底图");
+      }
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const toNormalized = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -172,9 +200,38 @@ export function PlaytestAnnotator({
           <Camera className="size-3.5 text-[#D96B27]" />
           原生 Canvas2D 截图标注画板（拖拽框选问题区域）
         </p>
-        <span className="mono text-[10px] text-[#6E6F76]">
-          已标注 {annotations.length} 处
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {liveFrameUrl && (
+            <span className="mono rounded bg-[#E4F2EA] px-2 py-0.5 text-[10px] font-semibold text-[#1F8A5B]">
+              实机帧已就绪
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="capture-live-frame-btn"
+            disabled={capturing}
+            onClick={() => void handleCaptureLiveFrame()}
+            className="h-7 rounded-[7px] border-[#D96B27]/50 bg-[#FFFFFF] px-2.5 text-[11px] font-semibold text-[#A84910] hover:bg-[#FBE9DC]"
+          >
+            {capturing ? <LoaderCircle className="size-3 animate-spin" /> : <Aperture className="size-3" />}
+            截取当前实机画面
+          </Button>
+          {liveFrameUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setLiveFrameUrl(null)}
+              className="h-7 px-2 text-[11px] text-[#6E6F76]"
+            >
+              <RotateCcw className="size-3" />
+              封面
+            </Button>
+          )}
+          <span className="mono text-[10px] text-[#6E6F76]">已标注 {annotations.length} 处</span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -211,7 +268,7 @@ export function PlaytestAnnotator({
         />
         <span className="mono pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-[#111113]/80 px-2 py-0.5 text-[10px] text-[#F5F3EE]">
           <Crosshair className="size-3 text-[#D96B27]" />
-          拖拽画框添加批注
+          {liveFrameUrl ? "实机画面底图 · 拖拽画框" : "拖拽画框添加批注"}
         </span>
       </div>
 
