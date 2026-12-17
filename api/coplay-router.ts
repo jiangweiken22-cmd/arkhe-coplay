@@ -3,26 +3,45 @@ import { TRPCError } from "@trpc/server";
 import {
   applyPartnerRoleInputSchema,
   checkoutInputSchema,
+  createCampaignInputSchema,
+  createContestInputSchema,
   createPartnerRoleInputSchema,
   createPlaytestReportInputSchema,
   createPromoClipInputSchema,
   decidePartnerApplicationInputSchema,
+  deliverMilestoneInputSchema,
   enterContestInputSchema,
+  forkGameInputSchema,
   pledgeCampaignInputSchema,
+  redeemPointsInputSchema,
+  refCodeSchema,
+  reportToTicketInputSchema,
+  resolveTicketInputSchema,
+  sponsorContestInputSchema,
 } from "@contracts/coplay";
 import { authedQuery, createRouter, publicQuery } from "./middleware";
 import {
   CoplayServiceError,
   applyPartnerRole,
   checkoutCoplay,
+  createBrandContest,
+  createCampaign,
+  createIterationTicket,
   createPartnerRole,
   createPlaytestReport,
   createPromoClip,
   decidePartnerApplication,
+  deliverMilestone,
   enterBrandContest,
+  forkGame,
   getCoplayAccess,
   getCoplayHub,
   pledgeCampaign,
+  recordPromoterAttribution,
+  redeemPoints,
+  resolveIterationTicket,
+  settleLedgerEntries,
+  sponsorBrandContest,
 } from "./services/coplay-service";
 
 function rethrowAsTrpcError(error: unknown): never {
@@ -43,6 +62,29 @@ function rethrowAsTrpcError(error: unknown): never {
   }
   throw error;
 }
+
+const recordAttributionInputSchema = z.object({
+  ref: refCodeSchema,
+  gameId: z.number().int().positive().optional().nullable(),
+  source: z.string().trim().min(1).max(64).default("link"),
+  visitorSessionId: z.string().trim().min(1).max(128).optional().nullable(),
+});
+
+const settleLedgerInputSchema = z
+  .object({
+    entryId: z.number().int().positive().optional(),
+    entryIds: z.array(z.number().int().positive()).min(1).max(200).optional(),
+    status: z.enum(["reconciled", "paid"]),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.entryId && (!value.entryIds || value.entryIds.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["entryIds"],
+        message: "请至少提供 entryId 或 entryIds",
+      });
+    }
+  });
 
 export const coplayRouter = createRouter({
   access: publicQuery
@@ -93,6 +135,16 @@ export const coplayRouter = createRouter({
       }
     }),
 
+  recordAttribution: publicQuery
+    .input(recordAttributionInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await recordPromoterAttribution(ctx.user ?? null, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
   createPlaytestReport: authedQuery
     .input(createPlaytestReportInputSchema)
     .mutation(async ({ ctx, input }) => {
@@ -103,11 +155,31 @@ export const coplayRouter = createRouter({
       }
     }),
 
+  createCampaign: authedQuery
+    .input(createCampaignInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await createCampaign(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
   pledgeCampaign: authedQuery
     .input(pledgeCampaignInputSchema)
     .mutation(async ({ ctx, input }) => {
       try {
         return await pledgeCampaign(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  deliverMilestone: authedQuery
+    .input(deliverMilestoneInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await deliverMilestone(ctx.user, input);
       } catch (error) {
         rethrowAsTrpcError(error);
       }
@@ -153,11 +225,81 @@ export const coplayRouter = createRouter({
       }
     }),
 
+  createContest: authedQuery
+    .input(createContestInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await createBrandContest(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  sponsorContest: authedQuery
+    .input(sponsorContestInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await sponsorBrandContest(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
   enterContest: authedQuery
     .input(enterContestInputSchema)
     .mutation(async ({ ctx, input }) => {
       try {
         return await enterBrandContest(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  settleLedger: authedQuery
+    .input(settleLedgerInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await settleLedgerEntries(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  redeemPoints: authedQuery
+    .input(redeemPointsInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await redeemPoints(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  createTicket: authedQuery
+    .input(reportToTicketInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await createIterationTicket(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  resolveTicket: authedQuery
+    .input(resolveTicketInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await resolveIterationTicket(ctx.user, input);
+      } catch (error) {
+        rethrowAsTrpcError(error);
+      }
+    }),
+
+  forkGame: authedQuery
+    .input(forkGameInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await forkGame(ctx.user, input);
       } catch (error) {
         rethrowAsTrpcError(error);
       }
