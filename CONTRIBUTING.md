@@ -1,6 +1,6 @@
 # Contributing to ArkheCoplay (源创)
 
-Thank you for contributing to **ArkheCoplay (源创)** — the self-hostable launch, playable discovery, co-creation, crowdfunding, and revenue-split platform for indie games and micro-apps.
+Thank you for contributing to ArkheCoplay (源创), a self-hosted publishing, sandbox trial, referral sharing, crowdfunding, and basis-point revenue-split platform for web games and micro-apps.
 
 ---
 
@@ -13,9 +13,9 @@ Thank you for contributing to **ArkheCoplay (源创)** — the self-hostable lau
    - Hosted `.ZIP` and `.HTML` works run inside `api/routes/runtime.ts` with strict Content-Security-Policy and `sandbox="allow-scripts allow-pointer-lock allow-forms allow-modals"`. **Never add `allow-same-origin`** to user-uploaded runtime iframes.
    - Package validation in `api/services/package-service.ts` must continue rejecting Zip Bombs, Unix symlinks, path traversal, duplicate paths, and server/executable extensions.
 3. **Exact Integer Basis-Point Accounting (`10000 bps`)**:
-   - All single-title unlocks, Coplay Pass subscriptions, crowdfunding pledges, and brand contest sponsorships settle through the integer Largest Remainder split engine in `contracts/coplay.ts`. Never use floating-point currency math.
-4. **Honest Documentation**:
-   - Describe features in clear, plain human language aligned with actual running code, and state engineering boundaries transparently.
+   - All single-title purchases, Coplay Pass subscriptions, crowdfunding pledges, and brand contest sponsorships settle through the integer Largest Remainder split engine in `contracts/coplay.ts`. Never use floating-point currency math.
+4. **Accurate Documentation**:
+   - Keep documentation aligned with running code and document current limitations directly.
 
 ---
 
