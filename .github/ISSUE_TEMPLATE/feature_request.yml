@@ -1,0 +1,47 @@
+name: Feature Request
+description: Propose a practical capability across the 8-ring indie game & micro-app commercial flywheel
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: ring
+    attributes:
+      label: Target Ring or Module
+      description: Which stage of the ArkheCoplay closed loop does this improve?
+      options:
+        - "Rings 1–2: Build, Package Upload & Scroll-to-Play Sandbox"
+        - "Ring 3: 30s Lossless Trial & Monthly Coplay Pass"
+        - "Ring 4: Shared Traffic Pool, 9:16 QR Clips & Referral Dividends"
+        - "Ring 5: Playtesting, Milestone Crowdfunding, Partner Contracts & Split Ledger"
+        - "Rings 6–7: IP Incubation, Series Universes & Brand Contests"
+        - "Ring 8: Creator Studio, Iteration Tickets & One-Click Fork/Remix"
+        - "Self-Hosting, Docker, Storage Drivers & Licensed Payment Integrations"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Real Creator, Player, or Sponsor Problem
+      description: What real friction does an indie developer, playtester, co-dev partner, or brand sponsor hit today?
+      placeholder: "Describe the practical workflow problem in plain words..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should this work end-to-end in the UI, API, and SQLite ledger?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Architecture & License Compatibility
+      options:
+        - label: This proposal introduces zero GPL/AGPL/non-commercial dependencies or assets.
+          required: true
+        - label: This proposal preserves opaque-origin runtime sandbox isolation (no `allow-same-origin` on uploaded works).
+          required: true

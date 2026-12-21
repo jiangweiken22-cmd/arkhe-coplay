@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArkheCoplay · 源创 — Bilingual Product Walkthrough Showcase</title>
+    <meta
+      name="description"
+      content="Stream or download the full 1080p English (09:28) and Simplified Chinese (07:52) walkthrough videos for ArkheCoplay (源创) — the playable discovery, co-creation, crowdfunding, and fair revenue-split hub for indie games and micro-apps."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ArkheCoplay · 源创 — Bilingual Product Walkthrough Showcase" />
+    <meta
+      property="og:description"
+      content="Watch how ArkheCoplay connects all 8 commercial rings: 1.8s scroll-to-play isolated sandbox, 30s lossless trial & monthly pass, pure-browser 9:16 QR promo clips with 5% referral dividends, 60s verified bug playtesting, exact 4-role integer splits, brand contests & one-click remix."
+    />
+    <meta property="og:url" content="https://jiangweiken22-cmd.github.io/arkhe-coplay/" />
+    <meta property="og:image" content="https://jiangweiken22-cmd.github.io/arkhe-coplay/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ArkheCoplay · 源创 — Bilingual Product Walkthrough" />
+    <meta
+      name="twitter:description"
+      content="Full 1080p English (09:28) & Chinese (07:52) live product walkthroughs across all 8 rings of the indie game & micro-app commercial flywheel."
+    />
+    <meta name="twitter:image" content="https://jiangweiken22-cmd.github.io/arkhe-coplay/social-preview.png" />
+    <style>
+      :root {
+        --bg: #0f1116;
+        --surface: #171a22;
+        --surface-elevated: #1f232e;
+        --surface-hover: #262b38;
+        --border: rgba(255, 255, 255, 0.11);
+        --border-strong: rgba(234, 117, 46, 0.55);
+        --ink: #f6f7f9;
+        --ink-secondary: #c5ccd8;
+        --ink-muted: #8f98a8;
+        --accent: #ea752e;
+        --accent-soft: rgba(234, 117, 46, 0.16);
+        --accent-text: #ffc294;
+        --ok: #2ea974;
+        --radius-lg: 16px;
+        --radius-md: 12px;
+        --radius-sm: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .top-accent {
+        height: 4px;
+        background: linear-gradient(90deg, #ea752e 0%, #f39a56 50%, #ea752e 100%);
+      }
+
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 24px 72px;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        border: 1px solid var(--border-strong);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        color: var(--accent-text);
+        font-size: 16px;
+      }
+
+      .brand-name {
+        font-weight: 750;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-tag {
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 4px;
+      }
+
+      .lang-btn {
+        border: 0;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.16s ease, color 0.16s ease;
+      }
+
+      .lang-btn:hover {
+        color: var(--ink);
+      }
+
+      .lang-btn[aria-pressed="true"] {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      }
+
+      .btn:hover {
+        background: var(--surface-hover);
+        border-color: rgba(255, 255, 255, 0.24);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: #d96722;
+        border-color: #d96722;
+      }
+
+      .hero {
+        padding: 36px 0 24px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        border: 1px solid var(--border-strong);
+        color: var(--accent-text);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .hero h1 {
+        margin: 14px 0 10px;
+        font-size: clamp(26px, 4vw, 40px);
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 880px;
+        color: var(--ink-secondary);
+        font-size: 16px;
+      }
+
+      .player-shell {
+        margin-top: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      }
+
+      .player-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        background: var(--surface-elevated);
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+
+      .player-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+
+      .spec-pill {
+        font-size: 12px;
+        color: var(--ink-secondary);
+        background: rgba(255, 255, 255, 0.06);
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+      }
+
+      .video-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #07080b;
+      }
+
+      video#player {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #07080b;
+      }
+
+      .player-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 18px;
+        border-top: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+
+      .now-playing {
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .now-playing strong {
+        color: var(--accent-text);
+      }
+
+      .cta-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .section {
+        margin-top: 40px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+
+      .section-header h2 {
+        margin: 0;
+        font-size: 21px;
+        letter-spacing: -0.01em;
+      }
+
+      .section-header span {
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+
+      .chapters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 10px;
+      }
+
+      .chapter-btn {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--ink);
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+      }
+
+      .chapter-btn:hover {
+        background: var(--surface-hover);
+        border-color: rgba(255, 255, 255, 0.24);
+      }
+
+      .chapter-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--border-strong);
+      }
+
+      .chapter-time {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--accent-text);
+        background: rgba(234, 117, 46, 0.16);
+        border: 1px solid rgba(234, 117, 46, 0.36);
+        padding: 3px 8px;
+        border-radius: 6px;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+
+      .chapter-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .chapter-title {
+        font-size: 14px;
+        font-weight: 650;
+      }
+
+      .chapter-desc {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      .rings-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+        gap: 14px;
+      }
+
+      .ring-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 16px;
+      }
+
+      .ring-num {
+        display: inline-block;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--accent-text);
+        background: var(--accent-soft);
+        border: 1px solid rgba(234, 117, 46, 0.35);
+        padding: 2px 8px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+      }
+
+      .ring-card h3 {
+        margin: 0 0 6px;
+        font-size: 15.5px;
+      }
+
+      .ring-card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink-secondary);
+      }
+
+      .trilogy-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+        gap: 14px;
+      }
+
+      .trilogy-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 18px;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .trilogy-card:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
+      }
+
+      .trilogy-card.current {
+        border-color: var(--border-strong);
+      }
+
+      .trilogy-card h3 {
+        margin: 4px 0 6px;
+        font-size: 17px;
+      }
+
+      .trilogy-card p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+      }
+
+      .trilogy-link {
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--accent-text);
+      }
+
+      .mentor-note {
+        margin-top: 16px;
+        padding: 16px 18px;
+        border-radius: var(--radius-md);
+        background: var(--surface-elevated);
+        border: 1px solid var(--border);
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+      }
+
+      .mentor-note strong {
+        color: var(--ink);
+      }
+
+      footer {
+        margin-top: 48px;
+        padding-top: 22px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+
+      footer a {
+        color: var(--ink-secondary);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      @media (max-width: 640px) {
+        .container {
+          padding: 0 16px 48px;
+        }
+        .chapters-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-accent"></div>
+    <div class="container">
+      <header class="nav">
+        <div class="brand">
+          <div class="brand-mark">A</div>
+          <div>
+            <div class="brand-name">ArkheCoplay · 源创</div>
+            <div class="brand-tag" id="brandTag">
+              Indie Game &amp; Micro-App Playable Launch, Co-Creation &amp; Fair Split Hub
+            </div>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <div class="lang-switch" role="group" aria-label="Language switcher">
+            <button type="button" class="lang-btn" id="btnEn" aria-pressed="true">
+              English (09:28)
+            </button>
+            <button type="button" class="lang-btn" id="btnZh" aria-pressed="false">
+              简体中文 (07:52)
+            </button>
+          </div>
+          <a
+            class="btn"
+            href="https://github.com/jiangweiken22-cmd/arkhe-coplay"
+            id="navRepoBtn"
+          >
+            GitHub Repository
+          </a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="eyebrow" id="heroEyebrow">
+          ARKHE ECOSYSTEM TRILOGY · MIT LICENSE · ZERO GPL · 84/84 VITEST
+        </div>
+        <h1 id="heroTitle">
+          Full Product Walkthrough: All 8 Commercial Rings Live in Action
+        </h1>
+        <p id="heroSubtitle">
+          Stream the full 1080p walkthrough directly in your browser or jump to any chapter below—covering the 1.8-second scroll-to-play isolated sandbox, 30-second lossless trial &amp; monthly pass, pure-browser 9:16 QR promo recorder with 5% referral dividends, 60-second verified visual bug playtesting, exact 4-role integer split ledger, milestone crowdfunding, brand contests, and one-click Fork/Remix.
+        </p>
+
+        <div class="player-shell">
+          <div class="player-topbar">
+            <div class="player-meta">
+              <span class="live-dot"></span>
+              <span id="videoLabel">
+                ArkheCoplay · Full Product Walkthrough (English Narration)
+              </span>
+            </div>
+            <span class="spec-pill" id="videoSpec">09:28 · 1920×1080 HD · 94 MB MP4</span>
+          </div>
+
+          <div class="video-frame">
+            <video
+              id="player"
+              controls
+              preload="metadata"
+              playsinline
+              poster="./video-cover-en.jpg"
+              src="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-EN.mp4"
+            ></video>
+          </div>
+
+          <div class="player-actions">
+            <div class="now-playing" id="nowPlaying">
+              Click play or select any chapter timestamp below to jump directly.
+            </div>
+            <div class="cta-group">
+              <a
+                class="btn btn-primary"
+                id="downloadBtn"
+                href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-EN.mp4"
+              >
+                ⬇ Download 1080p MP4 (94 MB)
+              </a>
+              <a
+                class="btn"
+                id="releaseBtn"
+                href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0"
+              >
+                Release v1.0.0
+              </a>
+              <a
+                class="btn"
+                id="repoBtn"
+                href="https://github.com/jiangweiken22-cmd/arkhe-coplay"
+              >
+                Back to GitHub Repo
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="chaptersHeading">
+        <div class="section-header">
+          <h2 id="chaptersHeading">Interactive Chapter Guide</h2>
+          <span id="chaptersHint">Click any chapter to seek and play immediately</span>
+        </div>
+        <div class="chapters-grid" id="chaptersGrid"></div>
+      </section>
+
+      <section class="section" aria-labelledby="ringsHeading">
+        <div class="section-header">
+          <h2 id="ringsHeading">8-Ring Connected Commercial Flywheel</h2>
+          <span id="ringsHint">Single-file SQLite (41 tables) · Node &amp; Docker self-hostable</span>
+        </div>
+        <div class="rings-grid" id="ringsGrid"></div>
+      </section>
+
+      <section class="section" aria-labelledby="trilogyHeading">
+        <div class="section-header">
+          <h2 id="trilogyHeading">Explore the Arkhe Ecosystem Trilogy</h2>
+          <span id="trilogyHint">Open-source MIT software + paid real human &amp; AI mentor team</span>
+        </div>
+        <div class="trilogy-grid" id="trilogyGrid"></div>
+        <div class="mentor-note" id="mentorNote"></div>
+      </section>
+
+      <footer>
+        <div id="footerLeft">
+          MIT License · 100% Zero-GPL Dependencies &amp; Built-In Sample Works
+        </div>
+        <div>
+          <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay">GitHub</a>
+          ·
+          <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0">Release v1.0.0</a>
+          ·
+          <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=en">English Video</a>
+          ·
+          <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh">中文视频</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var DATA = {
+          en: {
+            htmlLang: "en",
+            pageTitle: "ArkheCoplay · 源创 — Bilingual Product Walkthrough Showcase",
+            brandTag: "Indie Game & Micro-App Playable Launch, Co-Creation & Fair Split Hub",
+            navRepoBtn: "GitHub Repository",
+            heroEyebrow: "ARKHE ECOSYSTEM TRILOGY · MIT LICENSE · ZERO GPL · 84/84 VITEST",
+            heroTitle: "Full Product Walkthrough: All 8 Commercial Rings Live in Action",
+            heroSubtitle:
+              "Stream the full 1080p walkthrough directly in your browser or jump to any chapter below—covering the 1.8-second scroll-to-play isolated sandbox, 30-second lossless trial & monthly pass, pure-browser 9:16 QR promo recorder with 5% referral dividends, 60-second verified visual bug playtesting, exact 4-role integer split ledger, milestone crowdfunding, brand contests, and one-click Fork/Remix.",
+            videoLabel: "ArkheCoplay · Full Product Walkthrough (English Narration)",
+            videoSpec: "09:28 · 1920×1080 HD · 94 MB MP4",
+            videoSrc:
+              "https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-EN.mp4",
+            poster: "./video-cover-en.jpg",
+            nowPlayingIdle: "Click play or select any chapter timestamp below to jump directly.",
+            nowPlayingPrefix: "Current Chapter: ",
+            downloadText: "⬇ Download 1080p MP4 (94 MB)",
+            releaseText: "Release v1.0.0",
+            repoText: "Back to GitHub Repo",
+            chaptersHeading: "Interactive Chapter Guide (09:28)",
+            chaptersHint: "Click any chapter to seek and play immediately",
+            ringsHeading: "8-Ring Connected Commercial Flywheel",
+            ringsHint: "Single-file SQLite (41 tables) · Node & Docker one-command startup",
+            trilogyHeading: "Explore the Arkhe Ecosystem Trilogy",
+            trilogyHint: "MIT open-source codebase + paid real human business & AI mentor team",
+            footerLeft: "MIT License · 100% Zero-GPL Dependencies & Built-In Sample Works",
+            chapters: [
+              {
+                sec: 0,
+                time: "00:00",
+                title: "Why Indie Builds Vanish on Disconnected Platforms",
+                desc: "Cold-start dead ends, 40–50% portal cuts, detached crowdfunding, and unrewarded fan clips."
+              },
+              {
+                sec: 65,
+                time: "01:05",
+                title: "Arkhe Trilogy & the 8-Ring Commercial Flywheel",
+                desc: "How ArkheOS, ArkheCamp, and ArkheCoplay connect idea stress-testing, learning, and monetization."
+              },
+              {
+                sec: 138,
+                time: "02:18",
+                title: "Rings 1 & 2: 1.8s Scroll-to-Play & Hardened Sandbox",
+                desc: "Vertical feed, live 2048 & micro-apps in place, mobile touch bridge, ZIP guard & opaque-origin iframe."
+              },
+              {
+                sec: 197,
+                time: "03:17",
+                title: "Ring 3: 30s Lossless Trial, Coplay Pass & 4-Role Split",
+                desc: "Free 30-second trial preserving state, single unlock or ¥29/30d pass, and upfront penny-exact split preview."
+              },
+              {
+                sec: 247,
+                time: "04:07",
+                title: "Ring 4: Browser 9:16 QR Recorder & 5% Traffic Dividend",
+                desc: "Zero-FFmpeg 9:16 capture, scannable ISO/IEC 18004 QR end-card, 30-day attribution & shared traffic pool."
+              },
+              {
+                sec: 304,
+                time: "05:04",
+                title: "Ring 5: 60s Bug Playtesters, Crowdfunding & Partner Contracts",
+                desc: "Server-clock-gated visual bug annotations, milestone pledges, and code-enforced 10000-bps partner bounds."
+              },
+              {
+                sec: 370,
+                time: "06:10",
+                title: "Rings 6 & 7: Live IP Racing Leaderboard & Brand Contests",
+                desc: "Real-conversion rankings across 9 clean sample works, Series Universes, and self-serve brand prize pools."
+              },
+              {
+                sec: 408,
+                time: "06:48",
+                title: "Ring 8: Version-Bound Studio Tickets & 1-Click Fork/Remix",
+                desc: "Turn playtest bugs into release-linked tickets; one-click Fork copies lineage and awards +50 launch points."
+              },
+              {
+                sec: 449,
+                time: "07:29",
+                title: "Ops Hub Reconciliation & Honest Engineering Boundaries",
+                desc: "7-stage IP incubation, external payout tracking, and transparent current boundaries backed by 84/84 tests."
+              },
+              {
+                sec: 501,
+                time: "08:21",
+                title: "Paid Real Human Business & AI Mentor Team Behind the Platform",
+                desc: "Hybrid Arkhe Youth camp, remote adult AI/OPC consulting, and on-demand paid human & AI mentoring."
+              }
+            ],
+            rings: [
+              {
+                num: "RING 01",
+                title: "Build & Safe Package Guard",
+                desc: "Upload .ZIP or .HTML builds with automatic checks blocking Zip Bombs, symlinks, path traversal, and server scripts."
+              },
+              {
+                num: "RING 02",
+                title: "1.8s Scroll-to-Play Sandbox",
+                desc: "Full-screen vertical stream boots games and micro-apps in place inside an opaque-origin iframe with mobile touch controls."
+              },
+              {
+                num: "RING 03",
+                title: "30s Trial & Monthly Pass",
+                desc: "30 seconds free with zero progress lost, single-title unlock or ¥29/30-day Coplay Pass (1.2x playtester points)."
+              },
+              {
+                num: "RING 04",
+                title: "9:16 QR Clips & 5% Dividends",
+                desc: "Pure-browser 9:16 gameplay recorder burns a real scannable referral QR for 30-day 5% dividends plus shared traffic pool."
+              },
+              {
+                num: "RING 05",
+                title: "Co-Create, Crowdfund & Co-Pay",
+                desc: "60s server-verified visual bug playtesters, milestone crowdfunding, and partner contracts on a 10000-bps integer ledger."
+              },
+              {
+                num: "RING 06",
+                title: "IP Racing & Series Universes",
+                desc: "Live leaderboard driven by real trials, reviews, and pledges, plus Series Universes and 7-stage IP incubation."
+              },
+              {
+                num: "RING 07",
+                title: "Cross-Brand Theme Contests",
+                desc: "Brands submit briefs or launch self-serve contests; prize sponsorships settle automatically through the 4-role ledger."
+              },
+              {
+                num: "RING 08",
+                title: "Iteration, Fork & New Builders",
+                desc: "1-click bug-to-ticket release closure in Creator Studio and 1-click Fork/Remix with parent lineage and +50 launch points."
+              }
+            ],
+            trilogy: [
+              {
+                step: "PART 1 · ARKHEOS (源策)",
+                title: "ArkheOS · Multi-Advisor Business Stress-Testing",
+                desc: "Stress-test business logic before spending: multi-advisor debates, red-line vetoes, live whiteboard/voice/screen rooms, blind voting, and multi-currency financial calculators.",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-os",
+                cta: "View ArkheOS Repository →",
+                current: false
+              },
+              {
+                step: "PART 2 · ARKHECAMP (源点少年)",
+                title: "ArkheCamp · Hands-On AI & Business Studio",
+                desc: "Learn AI and foundational business skills hands-on and use AI to build and refine your own business project idea—combining online teaching with a PhD-level real human mentor team for the hybrid Arkhe Youth camp.",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-camp",
+                cta: "View ArkheCamp Repository →",
+                current: false
+              },
+              {
+                step: "PART 3 · ARKHECOPLAY (源创)",
+                title: "ArkheCoplay · Playable Launch & Fair Split Hub",
+                desc: "Ship playable web games and micro-apps, run 30s trials and monthly passes, reward fans with 5% QR referral dividends, crowdfund milestones, partner with brands, and remix.",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-coplay",
+                cta: "Current Repository (GitHub) →",
+                current: true
+              }
+            ],
+            mentorNote:
+              "<strong>Remote Adult Learning, Consulting &amp; Paid Real Human Mentor Team:</strong> Both <strong>ArkheOS</strong> and <strong>ArkheCamp</strong> can also be used remotely by adults for hands-on remote AI teaching and practice, global AI education expansion, one-person company (OPC) business coaching, and cross-border business consulting. Behind the self-hostable open-source software stands a <strong>paid team of real human business mentors and AI mentors</strong> available anytime for quick questions, async notes, live calls, or dedicated strategy meetings."
+          },
+          zh: {
+            htmlLang: "zh-CN",
+            pageTitle: "源创 · ArkheCoplay — 中英双语产品完整介绍在线展映",
+            brandTag: "独立游戏与微应用「刷到即玩 · 流量共享 · 众创众筹 · 四角色透明清分」平台",
+            navRepoBtn: "返回 GitHub 仓库",
+            heroEyebrow: "ARKHE 生态三部曲 · MIT 开源协议 · 零 GPL 依赖 · 84/84 测试通过",
+            heroTitle: "源创 ArkheCoplay 实机完整功能介绍（八环商业闭环全走通）",
+            heroSubtitle:
+              "支持浏览器直接在线流式秒播或点击下方章节一键跳播：完整演示全屏竖刷 1.8 秒隔离沙箱开玩、30 秒无损试玩与月度订阅卡、纯浏览器 9:16 真二维码录屏与 5% 推广红利、60 秒防刷试玩官截帧提单、四角色 10000 万分比整数清分、里程碑众筹、品牌自助命题赛与一键二创裂变。",
+            videoLabel: "源创 ArkheCoplay · 中文完整功能介绍（1080p 高清有声）",
+            videoSpec: "07:52 · 1920×1080 高清有声 · 76 MB MP4",
+            videoSrc:
+              "https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-ZH.mp4",
+            poster: "./video-cover-zh.jpg",
+            nowPlayingIdle: "点击播放器或下方任意章节时间点即可跳播对应实机环节。",
+            nowPlayingPrefix: "当前播放章节：",
+            downloadText: "⬇ 下载 1080p MP4 原片 (76 MB)",
+            releaseText: "Release v1.0.0 发布页",
+            repoText: "返回 GitHub 仓库",
+            chaptersHeading: "章节时间点导览（07:52 点击即跳播）",
+            chaptersHint: "点击任意时间点直接跳转对应实机演示段落",
+            ringsHeading: "八环商业闭环核心能力一览",
+            ringsHint: "单文件 SQLite（41 张表）· 支持 Node 单命令与 Docker 容器一键自托管",
+            trilogyHeading: "查看 Arkhe 生态三部曲",
+            trilogyHint: "MIT 开源透明软件底座 + 平台背后付费真人商业导师与 AI 导师团队",
+            footerLeft: "MIT 开源协议 · 100% 零 GPL 依赖与商业友好内置作品",
+            chapters: [
+              {
+                sec: 0,
+                time: "00:00",
+                title: "独立作品冷启动困局与孤岛平台痛点",
+                desc: "静态目录没曝光、商业门户高抽成、众筹与试玩脱节、玩家安利拿不到分成。"
+              },
+              {
+                sec: 54,
+                time: "00:54",
+                title: "源创 ArkheCoplay 八环商业闭环总览",
+                desc: "把开发、上架、月度订阅试玩、流量共享红利、众创众筹众付、IP、品牌联名与二创串成闭环。"
+              },
+              {
+                sec: 73,
+                time: "01:13",
+                title: "第一、二环：竖屏刷流 1.8 秒开玩与双道安全门禁",
+                desc: "全屏竖向信息流切全部/游戏/微应用，滚轮锁定、手机虚拟按键、上传查炸弹与不透明源隔离沙箱。"
+              },
+              {
+                sec: 115,
+                time: "01:55",
+                title: "第三环：30 秒无损试玩、Coplay Pass 月卡与四方明算账",
+                desc: "免注册先玩 30 秒保留进度，支持单作买断或 ¥29/30 天月卡（1.2 倍试玩积分），付款前摊开四方分账。"
+              },
+              {
+                sec: 158,
+                time: "02:38",
+                title: "第四环：纯浏览器 9:16 录屏、真二维码片尾与 5% 推广红利",
+                desc: "零 FFmpeg 浏览器直录竖屏短片，片尾 1.8 秒叠入真实可扫码二维码，30 天归因享 5% 红利与流量互推池。"
+              },
+              {
+                sec: 210,
+                time: "03:30",
+                title: "第五环：60 秒防刷试玩官画框、里程碑众筹与搭子契约",
+                desc: "服务端真实挂钟满 60 秒截屏画框拿积分，阶段里程碑众筹，代码锁死搭子分成上限与主创 10% 保底。"
+              },
+              {
+                sec: 283,
+                time: "04:43",
+                title: "第六、七环：人气赛马榜、系列宇宙与品牌自助命题赛",
+                desc: "9 款商业安全作品实时赛马与系列宇宙档案，品牌自助发起命题赛与奖金追加并自动穿透分账。"
+              },
+              {
+                sec: 315,
+                time: "05:15",
+                title: "第八环：创作者工单闭环与一键二创（新开发者启航激励）",
+                desc: "试玩官报告一键转工单并绑定修复版本号关闭；一键 Fork 复制可运行底座与谱系并送 +50 积分激励。"
+              },
+              {
+                sec: 356,
+                time: "05:56",
+                title: "运营中枢对账留痕与诚实工程边界说明",
+                desc: "作品审核、7 阶段 IP 孵化、四方账本外部对账打款登记，以及模拟收单与挂钟防刷等诚实边界。"
+              },
+              {
+                sec: 400,
+                time: "06:40",
+                title: "Arkhe 生态三部曲与付费真人商业/AI 导师团队",
+                desc: "源策、源点少年与源创三棒接力，覆盖 Arkhe Youth 孵化营、远程成人服务与后台付费导师随时连线辅导。"
+              }
+            ],
+            rings: [
+              {
+                num: "第 01 环",
+                title: "开发与上传安全查验",
+                desc: "支持上传 .ZIP / .HTML 运行包，自动拦截压缩包炸弹、软链接、路径穿越与危险服务端可执行脚本。"
+              },
+              {
+                num: "第 02 环",
+                title: "竖屏刷流 1.8 秒隔离沙箱开玩",
+                desc: "全屏竖向信息流同流承载小游戏与微应用，严格非同源 iframe 强隔离，内置手机虚拟触控按键桥。"
+              },
+              {
+                num: "第 03 环",
+                title: "月度订阅与 30 秒无损试玩",
+                desc: "免注册先免费玩 30 秒完整保留进度，支持单作买断或 ¥29/30 天月卡（享 1.2× 试玩积分），付款前明盘看分账。"
+              },
+              {
+                num: "第 04 环",
+                title: "共享流量池与 5% 推广红利",
+                desc: "零 FFmpeg 浏览器直录 9:16 短视频并叠入真实可扫码推广二维码，30 天归因实时记入 5% 流量红利与互推曝光。"
+              },
+              {
+                num: "第 05 环",
+                title: "众创、众筹、众付一体账本",
+                desc: "服务端 60 秒核验试玩官截帧画框、阶段交付里程碑众筹、代码锁死搭子契约，统一跑在 10000 万分比整数账本。"
+              },
+              {
+                num: "第 06 环",
+                title: "IP 赛马与系列宇宙打造",
+                desc: "按真实试玩转化、口碑与众筹实时排出人气赛马榜，串联系列宇宙世界观并配套 7 阶段 IP 孵化档案。"
+              },
+              {
+                num: "第 07 环",
+                title: "跨界联名与自助命题赛",
+                desc: "品牌方提交联名简报或自助发起主题命题赛并追加奖金池，赞助款按同一张四方透明分账账本穿透清分。"
+              },
+              {
+                num: "第 08 环",
+                title: "迭代裂变与新开发者闭环",
+                desc: "创作者后台把试玩报告一键转工单并绑修复版本关闭；玩家一键 Fork 保留父谱系并获 +50 积分转型新开发者。"
+              }
+            ],
+            trilogy: [
+              {
+                step: "第一部 · 源策 ARKHEOS",
+                title: "源策 · ArkheOS（商业推演与算账工作台）",
+                desc: "帮创业者在花钱前把商业逻辑想透算清：多专家推演、硬红线否决、实时白板/语音/屏享协同、盲投与多币种财务算账。",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-os",
+                cta: "访问 ArkheOS 仓库 →",
+                current: false
+              },
+              {
+                step: "第二部 · 源点少年 ARKHECAMP",
+                title: "源点少年 · ArkheCamp（AI 与商业实践学习平台）",
+                desc: "帮助用户学习 AI 与基础商业知识并动手实践，用 AI 辅助构建与完善自己的商业项目 idea；在线教学 + 博士团队高规格真人后台老师，主力服务线上线下结合的 Arkhe Youth 孵化营。",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-camp",
+                cta: "访问 ArkheCamp 仓库 →",
+                current: false
+              },
+              {
+                step: "第三部 · 源创 ARKHECOPLAY",
+                title: "源创 · ArkheCoplay（上架试玩与众创变现飞轮）",
+                desc: "承接开发上架、月度订阅与 30 秒试玩、9:16 二维码共享流量分红、众创众筹众付、IP 打造、品牌命题赛与一键二创裂变。",
+                url: "https://github.com/jiangweiken22-cmd/arkhe-coplay",
+                cta: "当前仓库（返回 GitHub）→",
+                current: true
+              }
+            ],
+            mentorNote:
+              "<strong>远程成人业务场景与付费真人商业/AI 导师团队：</strong><strong>ArkheOS</strong> 与 <strong>ArkheCamp</strong> 同样支持<strong>远程供成人使用</strong>，适用于远程 AI 教学与实践、AI 教育出海、一人公司（OPC）商业辅导与跨境商业咨询。开源软件底座清晰透明、支持自托管；平台背后配备<strong>付费的真人商业导师与 AI 导师团队（收费服务）</strong>，遇到定位、定价、分账、IP 或增长难题时，可随时咨询、留言、请求连线或预约专题会议。"
+          }
+        };
+
+        var player = document.getElementById("player");
+        var btnEn = document.getElementById("btnEn");
+        var btnZh = document.getElementById("btnZh");
+        var chaptersGrid = document.getElementById("chaptersGrid");
+        var ringsGrid = document.getElementById("ringsGrid");
+        var trilogyGrid = document.getElementById("trilogyGrid");
+        var nowPlaying = document.getElementById("nowPlaying");
+        var currentLang = "en";
+
+        function detectInitialLang() {
+          var params = new URLSearchParams(window.location.search);
+          var q = (params.get("lang") || "").toLowerCase();
+          if (q === "zh" || q === "zh-cn") return "zh";
+          if (q === "en") return "en";
+          var nav = (navigator.language || "").toLowerCase();
+          return nav.indexOf("zh") === 0 ? "zh" : "en";
+        }
+
+        function seekTo(seconds) {
+          var doSeek = function () {
+            try {
+              player.currentTime = seconds;
+              var p = player.play();
+              if (p && typeof p.catch === "function") p.catch(function () {});
+            } catch (e) {}
+          };
+          if (player.readyState >= 1) {
+            doSeek();
+          } else {
+            player.addEventListener("loadedmetadata", doSeek, { once: true });
+            player.load();
+          }
+          player.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function updateActiveChapter() {
+          var d = DATA[currentLang];
+          var t = player.currentTime || 0;
+          var activeIdx = -1;
+          if (t > 0.2 || !player.paused) {
+            for (var i = 0; i < d.chapters.length; i++) {
+              if (t >= d.chapters[i].sec) activeIdx = i;
+            }
+          }
+          var buttons = chaptersGrid.querySelectorAll(".chapter-btn");
+          for (var j = 0; j < buttons.length; j++) {
+            buttons[j].classList.toggle("active", j === activeIdx);
+          }
+          if (activeIdx >= 0) {
+            var ch = d.chapters[activeIdx];
+            nowPlaying.innerHTML =
+              d.nowPlayingPrefix + "<strong>" + ch.time + " · " + ch.title + "</strong>";
+          } else {
+            nowPlaying.textContent = d.nowPlayingIdle;
+          }
+        }
+
+        function renderLang(lang, updateUrl) {
+          currentLang = lang === "zh" ? "zh" : "en";
+          var d = DATA[currentLang];
+          document.documentElement.lang = d.htmlLang;
+          document.title = d.pageTitle;
+
+          btnEn.setAttribute("aria-pressed", currentLang === "en" ? "true" : "false");
+          btnZh.setAttribute("aria-pressed", currentLang === "zh" ? "true" : "false");
+
+          document.getElementById("brandTag").textContent = d.brandTag;
+          document.getElementById("navRepoBtn").textContent = d.navRepoBtn;
+          document.getElementById("heroEyebrow").textContent = d.heroEyebrow;
+          document.getElementById("heroTitle").textContent = d.heroTitle;
+          document.getElementById("heroSubtitle").textContent = d.heroSubtitle;
+          document.getElementById("videoLabel").textContent = d.videoLabel;
+          document.getElementById("videoSpec").textContent = d.videoSpec;
+
+          var downloadBtn = document.getElementById("downloadBtn");
+          downloadBtn.textContent = d.downloadText;
+          downloadBtn.href = d.videoSrc;
+          document.getElementById("releaseBtn").textContent = d.releaseText;
+          document.getElementById("repoBtn").textContent = d.repoText;
+
+          document.getElementById("chaptersHeading").textContent = d.chaptersHeading;
+          document.getElementById("chaptersHint").textContent = d.chaptersHint;
+          document.getElementById("ringsHeading").textContent = d.ringsHeading;
+          document.getElementById("ringsHint").textContent = d.ringsHint;
+          document.getElementById("trilogyHeading").textContent = d.trilogyHeading;
+          document.getElementById("trilogyHint").textContent = d.trilogyHint;
+          document.getElementById("mentorNote").innerHTML = d.mentorNote;
+          document.getElementById("footerLeft").textContent = d.footerLeft;
+
+          if (player.getAttribute("src") !== d.videoSrc) {
+            player.pause();
+            player.setAttribute("poster", d.poster);
+            player.setAttribute("src", d.videoSrc);
+            player.load();
+          }
+
+          chaptersGrid.innerHTML = "";
+          d.chapters.forEach(function (ch) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chapter-btn";
+            btn.innerHTML =
+              '<span class="chapter-time">' +
+              ch.time +
+              '</span><span class="chapter-text"><span class="chapter-title">' +
+              ch.title +
+              '</span><span class="chapter-desc">' +
+              ch.desc +
+              "</span></span>";
+            btn.addEventListener("click", function () {
+              seekTo(ch.sec);
+            });
+            chaptersGrid.appendChild(btn);
+          });
+
+          ringsGrid.innerHTML = "";
+          d.rings.forEach(function (r) {
+            var card = document.createElement("div");
+            card.className = "ring-card";
+            card.innerHTML =
+              '<span class="ring-num">' +
+              r.num +
+              "</span><h3>" +
+              r.title +
+              "</h3><p>" +
+              r.desc +
+              "</p>";
+            ringsGrid.appendChild(card);
+          });
+
+          trilogyGrid.innerHTML = "";
+          d.trilogy.forEach(function (t) {
+            var a = document.createElement("a");
+            a.className = "trilogy-card" + (t.current ? " current" : "");
+            a.href = t.url;
+            a.innerHTML =
+              '<div><span class="ring-num">' +
+              t.step +
+              "</span><h3>" +
+              t.title +
+              "</h3><p>" +
+              t.desc +
+              '</p></div><span class="trilogy-link">' +
+              t.cta +
+              "</span>";
+            trilogyGrid.appendChild(a);
+          });
+
+          nowPlaying.textContent = d.nowPlayingIdle;
+
+          if (updateUrl && window.history && window.history.replaceState) {
+            var url = new URL(window.location.href);
+            url.searchParams.set("lang", currentLang);
+            window.history.replaceState({}, "", url.toString());
+          }
+        }
+
+        btnEn.addEventListener("click", function () {
+          renderLang("en", true);
+        });
+        btnZh.addEventListener("click", function () {
+          renderLang("zh", true);
+        });
+        player.addEventListener("timeupdate", updateActiveChapter);
+        player.addEventListener("play", updateActiveChapter);
+
+        renderLang(detectInitialLang(), false);
+      })();
+    </script>
+  </body>
+</html>

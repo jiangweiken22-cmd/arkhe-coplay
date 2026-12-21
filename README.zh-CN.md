@@ -10,12 +10,102 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/actions/workflows/ci.yml"><img src="https://github.com/jiangweiken22-cmd/arkhe-coplay/actions/workflows/ci.yml/badge.svg" alt="CI 状态" /></a>
+  <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-ea752e.svg" alt="Release v1.0.0" /></a>
+  <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh"><img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E8%A7%86%E9%A2%91%E5%B1%95%E6%98%A0-%E4%B8%AD%E8%8B%B1%E5%8F%8C%E8%AF%AD%201080p-ea752e.svg" alt="在线双语视频展映" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/开源协议-MIT-1f8a5b.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/依赖与内置作品-100%25%20商业友好（零%20GPL）-1f8a5b.svg" alt="零 GPL" />
-  <img src="https://img.shields.io/badge/技术栈-React%2019%20%2B%20Hono%20%2B%20tRPC%20%2B%20SQLite-3178c6.svg" alt="技术栈" />
   <img src="https://img.shields.io/badge/自动化测试-84%2F84%20Vitest%20全部通过-1f8a5b.svg" alt="84/84 通过" />
-  <img src="https://img.shields.io/badge/运行安全-隔离沙箱%20%2B%20上传查验-16161a.svg" alt="隔离沙箱" />
+  <img src="https://img.shields.io/badge/一键部署-Node%2022%20%7C%20Docker%20Compose-3178c6.svg" alt="Node 与 Docker" />
 </p>
+
+---
+
+## 中英双语产品完整介绍视频（1080p 高清有声 · 支持在线秒播与原片下载）
+
+点击下方任意封面即可直达 **[GitHub Pages 在线双语视频展映页](https://jiangweiken22-cmd.github.io/arkhe-coplay/)**（支持浏览器 HTTP Range 流式秒播与点击章节时间点跳播），也可直接从 **[GitHub Release `v1.0.0`](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0)** 下载 `1920×1080` 高清原片：
+
+<table>
+  <tr>
+    <th width="50%" align="center">中文完整功能实机介绍 (<code>07:52</code> · 1080p 高清有声)</th>
+    <th width="50%" align="center">English Full Product Walkthrough (<code>09:28</code> · 1080p HD)</th>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh">
+        <img src="./docs/media/video-cover-zh.jpg" alt="在线观看源创 ArkheCoplay 中文完整功能介绍 (07:52)" width="100%" />
+      </a>
+      <p align="center">
+        <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh"><strong>▶ 在线流式观看（含章节跳播）</strong></a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-ZH.mp4"><strong>⬇ 下载高清原片 (76 MB)</strong></a>
+      </p>
+      <p>
+        <strong>核心章节时间点 (<code>07:52</code>)：</strong>
+        <code>00:00</code> 独立作品冷启动困局 ·
+        <code>00:54</code> 八环商业闭环总览 ·
+        <code>01:13</code> 竖屏刷流 1.8 秒开玩与隔离沙箱 ·
+        <code>01:55</code> 30 秒无损试玩、月卡与四方明算账 ·
+        <code>02:38</code> 纯浏览器 9:16 真二维码录屏与 5% 红利 ·
+        <code>03:30</code> 60 秒防刷试玩官、里程碑众筹与搭子契约 ·
+        <code>04:43</code> IP 赛马榜与品牌自助命题赛 ·
+        <code>05:15</code> 创作者工单闭环与一键二创 ·
+        <code>05:56</code> 运营对账与诚实边界 ·
+        <code>06:40</code> 三部曲生态与付费导师团队
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=en">
+        <img src="./docs/media/video-cover-en.jpg" alt="Watch ArkheCoplay Full Product Walkthrough in English (09:28)" width="100%" />
+      </a>
+      <p align="center">
+        <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=en"><strong>▶ Watch Online (English Stream + Chapters)</strong></a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-EN.mp4"><strong>⬇ Download 1080p MP4 (94 MB)</strong></a>
+      </p>
+      <p>
+        <strong>Key Chapters (<code>09:28</code>):</strong>
+        <code>00:00</code> Disconnected Platform Pain ·
+        <code>01:05</code> 8-Ring Flywheel &amp; Trilogy ·
+        <code>02:18</code> 1.8s Swipe Feed &amp; Sandbox ·
+        <code>03:17</code> 30s Trial, Monthly Pass &amp; 4-Role Split ·
+        <code>04:07</code> Browser 9:16 QR Clips &amp; 5% Dividend ·
+        <code>05:04</code> 60s Bug Playtesting, Crowdfunding &amp; Partners ·
+        <code>06:10</code> IP Racing &amp; Brand Contests ·
+        <code>06:48</code> Studio Tickets &amp; 1-Click Fork/Remix ·
+        <code>07:29</code> Ops Hub &amp; Honest Boundaries ·
+        <code>08:21</code> Paid Human &amp; AI Mentor Team
+      </p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 核心功能实机界面画廊
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-01.jpg" alt="全屏竖刷原地试玩瀑布流与 1.8 秒隔离沙箱" width="100%" />
+      <p><strong>1. 全屏竖刷原地试玩瀑布流与 1.8 秒隔离沙箱（<code>/</code>）</strong><br />顶部随时切换「全部 / 游戏 / 应用」，停留 1.8 秒自动在非同源隔离沙箱内启动真机试玩，锁定滚轮防误滑，右侧悬浮栏直达录屏与共创抽屉。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-02.jpg" alt="纯浏览器 9:16 实机录屏与真实二维码推广片尾" width="100%" />
+      <p><strong>2. 纯浏览器 9:16 录屏与真实二维码归因片尾</strong><br />零 FFmpeg 浏览器内直录 <code>540×960</code> 竖屏高光短片，最后 1.8 秒自动嵌入带专属推广码的可扫码二维码（30 天归因实时享 5% 流量红利），并一键生成社媒文案包。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-03.jpg" alt="共创大厅：试玩悬赏、里程碑众筹、搭子契约与四角色 10000 万分比账本" width="100%" />
+      <p><strong>3. 共创大厅：试玩悬赏 / 众筹 / 搭子契约 / 透明分账（<code>/coplay</code>）</strong><br />打通 60 秒服务端核验的试玩官截屏画框悬赏、阶段交付里程碑众筹、代码锁死分成上下限的开发搭子契约、实时 IP 赛马榜与共享流量互推池。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-04.jpg" alt="创作者中心：安全包版本管理与试玩报告转迭代工单闭环" width="100%" />
+      <p><strong>4. 创作者中心：安全运行包上传与迭代工单闭环（<code>/studio</code>）</strong><br />支持 <code>.ZIP / .HTML</code> 运行包安全查验上传与历史版本追溯；试玩官画框提交的实机反馈一键转为迭代工单，上传修复包后直接绑定修复版本号关闭闭环。</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -119,17 +209,38 @@
 - **前端**：React 19、TypeScript 5.9、Vite 7 + `vite-plugin-pwa`、React Router 7、Tailwind CSS 3 + Radix UI 组件、TanStack React Query、Recharts、浏览器原生 `Canvas + MediaRecorder` 与零依赖纯 TS 二维码引擎。
 - **后端**：Hono 4（`@hono/node-server`）、tRPC 11（13 个路由模块）+ 5 组 REST 接口（`/api/auth`、`/api/storage`、`/api/uploads`、`/api/runtime`、`/api/coplay`）、`adm-zip` 运行包查验、`jose` JWT 会话。
 - **数据与存储**：SQLite（`better-sqlite3` + Drizzle ORM，**41 张表**，默认单文件 `./data/coplay.sqlite`），双存储驱动（默认本地目录 `LOCAL_FS`，支持切换至 S3 / Cloudflare R2 / 腾讯云 COS）。
+- **容器化与持续集成**：基于 `node:22-bookworm-slim` 的生产级 `Dockerfile` 与 `docker-compose.yml`（挂载 `./data:/app/data` 持久化并内置 `/api/auth/me` 健康检查）、GitHub Actions 自动化门禁与 GitHub Pages 在线视频展映自动发布。
 - **零 GPL 商业洁净度**：所有第三方依赖与内置 9 款作品全部采用商业友好宽松许可（`MIT`、`Apache-2.0`、`BSD`、`ISC`、`0BSD`）。
 
 ---
 
 ## 快速上手
 
-### 环境准备
+### 方式一：Docker 容器一键启动（推荐自托管，默认端口 `3300`）
 
-- **Node.js `>= 20`** 与 **`npm`**（无需安装任何外部数据库）。
+无需在本机配置 Node 环境，一条命令即可构建镜像、自动建好 41 张 SQLite 表、幂等灌入 9 款纯净示例作品并在 `3300` 端口对外服务：
 
-### 1. 一条命令本地启动（默认端口 `3300`）
+```bash
+# 构建生产镜像并后台启动（自动将 SQLite 数据库与本地运行包持久化至 ./data）
+docker compose up -d --build
+
+# 查看容器运行与健康检查状态（/api/auth/me）
+docker compose ps
+```
+
+也可直接使用 `docker` 命令构建并启动：
+
+```bash
+docker build -t arkhe-coplay .
+docker run -d --name arkhe-coplay \
+  -p 3300:3300 \
+  -v "$(pwd)/data:/app/data" \
+  arkhe-coplay
+```
+
+浏览器访问 `http://127.0.0.1:3300` 即可体验；所有 SQLite 数据（`coplay.sqlite`）、上传运行包（`storage/`）与日志（`logs/`）均持久保存在宿主机 `./data` 目录。
+
+### 方式二：本机 Node.js（`>= 20`）一条命令启动
 
 ```bash
 # 开发模式（自动安装缺失依赖、初始化 41 张 SQLite 表、幂等灌入 9 款纯净作品与 3 个演示账号并启动）
@@ -145,20 +256,20 @@ npm run local:up
 
 浏览器访问 `http://127.0.0.1:3300` 即可体验。
 
-### 2. 环境变量说明（`.env.example`）
+### 环境变量说明（`.env.example`）
 
 如需自定义端口、密钥或切换云对象存储，可复制 `.env.example` 为 `.env`：
 
 | 变量名 | 默认值 | 说明 |
 | :--- | :--- | :--- |
-| `HOST` / `PORT` | `127.0.0.1` / `3300` | 服务监听地址与端口 |
+| `HOST` / `PORT` | `127.0.0.1`（Docker 内为 `0.0.0.0`）/ `3300` | 服务监听地址与端口 |
 | `APP_ID` / `APP_SECRET` | `arkhe-coplay-local` / 本地占位值 | 会话签发标识与密钥（**生产环境务必修改 `APP_SECRET`**） |
 | `DATABASE_URL` | `./data/coplay.sqlite` | SQLite 数据库文件路径 |
 | `ALLOW_DEV_QUICK_LOGIN` | `true` | 开启本地三角色快捷演示登录（**生产环境设为 `false`**） |
 | `STORAGE_DRIVER` | `LOCAL_FS` | 默认本地磁盘（`STORAGE_LOCAL_DIR=./data/storage`），可切为 `s3` 并填写 `S3_BUCKET`、`S3_REGION`、`S3_ENDPOINT`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY` 对接 S3 / R2 / COS |
 | `LOG_DIR` | `./data/logs` | 服务端日志目录 |
 
-### 3. 开发态预置三角色体验账号（`ALLOW_DEV_QUICK_LOGIN=true`）
+### 开发态预置三角色体验账号（`ALLOW_DEV_QUICK_LOGIN=true`）
 
 | 角色 | 邮箱 | 默认密码 | 可体验流程 |
 | :--- | :--- | :--- | :--- |
@@ -166,13 +277,13 @@ npm run local:up
 | **独立创作者 (`creator`)** | `creator@arkhe.local` | `Coplay123!` | 创作者中心（`/studio`）：上传 `.ZIP/.HTML` 包、管理版本、将试玩报告转工单并绑定修复版本关闭、发起众筹、招募搭子、查看分账收益 |
 | **平台管理员 (`admin`)** | `admin@arkhe.local` | `Coplay123!` | 运营中枢（`/ops`）：作品审核、账本外部对账与打款登记、7 阶段 IP 孵化、品牌项目里程碑、投诉处理与审计日志 |
 
-### 4. 内置 9 款零 GPL 商业安全示例作品（`db/seed.ts`）
+### 内置 9 款零 GPL 商业安全示例作品（`db/seed.ts`）
 
 - **4 款原创小游戏**：`weekly-escape`（周报逃离计划）、`client-sorter`（甲方意见分拣所）、`rooftop-garden`（天台种菜日记）、`night-store`（情绪便利店）
 - **3 款原创微应用**：`breathing-space`（呼吸留白 36 秒节奏练习）、`small-steps`（小事清单本地拆解工具）、`palette-lab`（WCAG 对比度实时检查与 SVG/CSS 导出工具）
 - **2 款纯 MIT 开源小游戏**：`open-2048`（`gabrielecirulli/2048`，固定 commit `478b6ec...`，MIT）与 `open-tower-game`（`iamkun/tower_game`，固定 commit `c6fa84a...`，MIT）
 
-### 5. 本地验证命令
+### 本地验证命令
 
 ```bash
 npm run lint    # ESLint 代码规范与 React 19 Hooks 检查（0 报错、0 警告）—— 通过
@@ -191,17 +302,10 @@ npm run build   # 前端生产构建 + PWA + Node 服务端打包（dist/boot.js
 | `contracts/` | 共享 Zod 校验契约、业务字典、错误码与四角色 `10000-bps` 整数分账引擎（`coplay.ts`、`economy.ts`）。 |
 | `db/` | 41 张 SQLite 表结构（`schema.ts`）、建表脚本（`bootstrap.ts`）、幂等纯净种子（`seed.ts`）与示例运行包资产（`seed-content/`）。 |
 | `src/` | React 19 + Vite 前端，覆盖全部 22 条具名路由（`/` 竖屏信息流、`/discover`、`/coplay`、`/series`、`/brand`、`/game/:slug`、`/play/:slug`、`/library`、`/rewards`、`/interactions`、`/community/*`、`/studio/*`、`/ops`、`/login`）、实机画板标注、手机虚拟触控、浏览器 9:16 录屏（`lib/promo-recorder.ts`）与零依赖二维码引擎（`lib/qr-matrix.ts`）。 |
-| `scripts/` | 单命令本地启动脚本（`dev-up.sh`）。 |
-| `docs/` | GitHub 对外项目简介与社区发布文案（`GITHUB_PROJECT_INTRO.md`）。 |
-
----
-
-## 中英文实机介绍视频
-
-| 语言 | 说明 |
-| :--- | :--- |
-| **中文完整介绍** | `ArkheCoplay_项目详细介绍.mp4`（`1920×1080`，`07:52`）—— 本地真机走通八环闭环、9:16 真二维码录屏与三部曲生态（[GitHub Releases](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases)） |
-| **英文完整介绍** | `ArkheCoplay_Project_Overview_EN.mp4`（`1920×1080`，`09:28`）—— 面向海外观众的八环实机全流程演示（[GitHub Releases](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases)） |
+| `scripts/` | 单命令本地与容器启动脚本（`dev-up.sh`）。 |
+| `docs/showcase/` | GitHub Pages 在线中英双语视频流式展映页（`index.html`，支持 `?lang=zh` / `?lang=en` 与章节跳播）。 |
+| `docs/media/` | 高清视频播放封面卡、4 张核心功能实机截图与仓库社交分享预览卡。 |
+| `Dockerfile` & `docker-compose.yml` | 基于 Node 22 Bookworm 的生产级容器编排配置，支持 `./data:/app/data` 数据持久化与 `/api/auth/me` 健康检查。 |
 
 ---
 
@@ -215,7 +319,8 @@ npm run build   # 前端生产构建 + PWA + Node 服务端打包（dist/boot.js
 
 ---
 
-## 开源协议与洁净说明
+## 社区规范、安全策略与开源协议
 
-- **MIT 开源协议**：本项目基于 [MIT License](./LICENSE) 开源发布（`Copyright (c) 2026 ArkheCoplay Contributors & OriginLab`）。
-- **100% 零 GPL 依赖与示例作品**：全部第三方依赖与内置 9 款示例作品均严格遵循商业友好宽松许可（`MIT`、`Apache-2.0`、`BSD`、`ISC`、`0BSD`）。
+- **贡献指南**：详见 [CONTRIBUTING.md](./CONTRIBUTING.md)（本地与容器启动、零 GPL 约束、沙箱安全不变量与 4 项提交前门禁）。
+- **安全披露策略**：详见 [SECURITY.md](./SECURITY.md)（运行包查验与隔离沙箱边界、生产部署加固清单及私密安全漏洞提交通道）。
+- **MIT 开源协议**：本项目基于 [MIT License](./LICENSE) 开源发布（`Copyright (c) 2026 ArkheCoplay Contributors & OriginLab`），全部第三方依赖与内置 9 款示例作品均严格遵循商业友好宽松许可（`MIT`、`Apache-2.0`、`BSD`、`ISC`、`0BSD`）。

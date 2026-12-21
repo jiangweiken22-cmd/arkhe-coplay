@@ -10,12 +10,102 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/actions/workflows/ci.yml"><img src="https://github.com/jiangweiken22-cmd/arkhe-coplay/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-ea752e.svg" alt="Release v1.0.0" /></a>
+  <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/"><img src="https://img.shields.io/badge/Video%20Showcase-EN%20%26%20%E4%B8%AD%E6%96%87%201080p-ea752e.svg" alt="Online Bilingual Video Showcase" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1f8a5b.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Dependencies%20%26%20Samples-100%25%20Permissive%20(Zero%20GPL)-1f8a5b.svg" alt="Zero GPL" />
-  <img src="https://img.shields.io/badge/Stack-React%2019%20%2B%20Hono%20%2B%20tRPC%20%2B%20SQLite-3178c6.svg" alt="Tech Stack" />
   <img src="https://img.shields.io/badge/Automated%20Tests-84%2F84%20Vitest%20Passing-1f8a5b.svg" alt="84/84 Tests Passing" />
-  <img src="https://img.shields.io/badge/Runtime%20Safety-Isolated%20Sandbox%20%2B%20ZIP%20Guard-16161a.svg" alt="Isolated Sandbox" />
+  <img src="https://img.shields.io/badge/Deploy-Node%2022%20%7C%20Docker%20Compose-3178c6.svg" alt="Node & Docker" />
 </p>
+
+---
+
+## Bilingual Product Walkthrough Videos (1080p HD · Stream Online or Download)
+
+Click either cover below to launch the **[Interactive Online Video Showcase](https://jiangweiken22-cmd.github.io/arkhe-coplay/)** with instant HTTP Range streaming and clickable chapter timestamps, or download the full `1920×1080` MP4 files from **[GitHub Release `v1.0.0`](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0)**:
+
+<table>
+  <tr>
+    <th width="50%" align="center">English Full Product Walkthrough (<code>09:28</code> · 1080p HD)</th>
+    <th width="50%" align="center">中文完整功能实机介绍 (<code>07:52</code> · 1080p 高清有声)</th>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=en">
+        <img src="./docs/media/video-cover-en.jpg" alt="Watch ArkheCoplay Full Product Walkthrough in English (09:28)" width="100%" />
+      </a>
+      <p align="center">
+        <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=en"><strong>▶ Watch Online (Streaming + Chapters)</strong></a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-EN.mp4"><strong>⬇ Download 1080p MP4 (94 MB)</strong></a>
+      </p>
+      <p>
+        <strong>Chapters (<code>09:28</code>):</strong>
+        <code>00:00</code> Disconnected Platform Pain ·
+        <code>01:05</code> 8-Ring Flywheel &amp; Trilogy ·
+        <code>02:18</code> 1.8s Swipe Feed &amp; Sandbox ·
+        <code>03:17</code> 30s Lossless Trial, Pass &amp; 4-Role Split ·
+        <code>04:07</code> Browser 9:16 QR Clips &amp; 5% Dividend ·
+        <code>05:04</code> 60s Bug Playtesting, Crowdfunding &amp; Partners ·
+        <code>06:10</code> IP Racing &amp; Brand Contests ·
+        <code>06:48</code> Studio Tickets &amp; 1-Click Fork/Remix ·
+        <code>07:29</code> Ops Hub &amp; Honest Boundaries ·
+        <code>08:21</code> Paid Human &amp; AI Mentor Team
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh">
+        <img src="./docs/media/video-cover-zh.jpg" alt="在线观看源创 ArkheCoplay 中文完整功能介绍 (07:52)" width="100%" />
+      </a>
+      <p align="center">
+        <a href="https://jiangweiken22-cmd.github.io/arkhe-coplay/?lang=zh"><strong>▶ 在线流式观看（含章节跳播）</strong></a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/download/v1.0.0/ArkheCoplay-Overview-ZH.mp4"><strong>⬇ 下载 1080p 高清原片 (76 MB)</strong></a>
+      </p>
+      <p>
+        <strong>核心章节 (<code>07:52</code>)：</strong>
+        <code>00:00</code> 独立作品冷启动困局 ·
+        <code>00:54</code> 八环商业闭环总览 ·
+        <code>01:13</code> 竖屏刷流 1.8s 秒玩与隔离沙箱 ·
+        <code>01:55</code> 30s 无损试玩、月卡与四方明算账 ·
+        <code>02:38</code> 纯浏览器 9:16 真二维码录屏与 5% 红利 ·
+        <code>03:30</code> 60s 防刷试玩官、里程碑众筹与搭子契约 ·
+        <code>04:43</code> IP 赛马榜与品牌自助命题赛 ·
+        <code>05:15</code> 工单闭环与一键二创 ·
+        <code>05:56</code> 运营对账与诚实边界 ·
+        <code>06:40</code> 三部曲与付费导师团队
+      </p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Live Product Interface Gallery
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-01.jpg" alt="Vertical Scroll-to-Play Feed & 1.8s Isolated Sandbox" width="100%" />
+      <p><strong>1. Scroll-to-Play Vertical Stream &amp; 1.8s Live Sandbox (<code>/</code>)</strong><br />Switch between All, Games, and Micro-Apps at the top. Pausing 1.8 seconds boots the live HTML5 build right in place inside an opaque-origin iframe with scroll-lock and right-rail actions.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-02.jpg" alt="Browser 9:16 Highlight Recorder & Scannable Referral QR End-Card" width="100%" />
+      <p><strong>2. Pure-Browser 9:16 Recorder &amp; Real Referral QR End-Card</strong><br />Captures <code>540×960</code> gameplay clips directly in the browser without FFmpeg, stamps a real scannable ISO/IEC 18004 referral QR in the final 1.8s for 30-day 5% traffic dividends, and prepares social captions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-03.jpg" alt="Coplay Hub — 60s Playtesting, Crowdfunding, Partners & 10000-bps Split Ledger" width="100%" />
+      <p><strong>3. Coplay Hub: Playtesters, Crowdfunding, Partners &amp; Split Ledger (<code>/coplay</code>)</strong><br />Unites 60-second server-verified visual bug playtest bounties, milestone crowdfunding, code-enforced partner share contracts, live IP racing, and the shared traffic pool on one <code>10000-bps</code> integer ledger.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/media/shot-04.jpg" alt="Creator Studio — Package Releases & Playtest-to-Ticket Iteration Loop" width="100%" />
+      <p><strong>4. Creator Studio: Safe Package Releases &amp; Ticket Closure Loop (<code>/studio</code>)</strong><br />Upload <code>.ZIP / .HTML</code> builds through the package security inspector, track every release version, convert annotated playtester reports into iteration tickets in one click, and close tickets bound to the fixed build.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -124,17 +214,39 @@ We state every current boundary clearly so teams know exactly what works today a
 - **Frontend**: React 19, TypeScript 5.9, Vite 7 + `vite-plugin-pwa`, React Router 7, Tailwind CSS 3 + Radix UI components, TanStack React Query, Recharts, browser-native `Canvas` + `MediaRecorder` + zero-dependency TypeScript QR encoder.
 - **Backend**: Hono 4 (`@hono/node-server`), tRPC 11 (13 routers) + 5 REST route groups (`/api/auth`, `/api/storage`, `/api/uploads`, `/api/runtime`, `/api/coplay`), `adm-zip` package inspector, `jose` JWT cookies.
 - **Database & Storage**: SQLite (`better-sqlite3` + Drizzle ORM, **41 tables**, single local file `./data/coplay.sqlite`), dual storage driver (`LOCAL_FS` default, optional S3 / Cloudflare R2 / Tencent COS via `@aws-sdk/client-s3`).
+- **Container & CI Delivery**: `node:22-bookworm-slim` production `Dockerfile` + `docker-compose.yml` with persistent `./data:/app/data` volume and `/api/auth/me` health check, GitHub Actions Ubuntu CI, and automated GitHub Pages video showcase deployment.
 - **Zero-GPL Cleanliness**: All third-party dependencies and all 9 built-in sample works use commercial-friendly permissive licenses (`MIT`, `Apache-2.0`, `BSD`, `ISC`, `0BSD`).
 
 ---
 
 ## Quick Start
 
-### Prerequisites
+### Option A: Start With Docker Compose in One Command (Port `3300`)
 
-- **Node.js `>= 20`** and **`npm`** (no external database installation required).
+No local Node.js installation is required when running with Docker:
 
-### 1. Start Locally in One Command (Port `3300`)
+```bash
+# Builds the production image (node:22-bookworm-slim), bootstraps 41 SQLite tables,
+# seeds 9 commercial-safe sample works into ./data, and serves on port 3300
+docker compose up -d --build
+
+# Check container status & healthcheck (/api/auth/me)
+docker compose ps
+```
+
+Or build and run directly with the `docker` CLI:
+
+```bash
+docker build -t arkhe-coplay .
+docker run -d --name arkhe-coplay \
+  -p 3300:3300 \
+  -v "$(pwd)/data:/app/data" \
+  arkhe-coplay
+```
+
+Open `http://127.0.0.1:3300`. SQLite data (`coplay.sqlite`), uploaded packages (`storage/`), and logs (`logs/`) persist automatically inside `./data`.
+
+### Option B: Start Locally With Node.js (`>= 20`)
 
 ```bash
 # Development mode: installs dependencies if needed, creates 41 SQLite tables,
@@ -151,20 +263,20 @@ npm run local:up
 
 Open `http://127.0.0.1:3300`.
 
-### 2. Environment Configuration (`.env.example`)
+### Environment Configuration (`.env.example`)
 
 Copy `.env.example` to `.env` if you want to customize host, port, auth settings, or object storage:
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `HOST` / `PORT` | `127.0.0.1` / `3300` | Server bind address and port |
+| `HOST` / `PORT` | `127.0.0.1` (`0.0.0.0` in Docker) / `3300` | Server bind address and port |
 | `APP_ID` / `APP_SECRET` | `arkhe-coplay-local` / local placeholder | Session signing identity (**replace `APP_SECRET` in production**) |
 | `DATABASE_URL` | `./data/coplay.sqlite` | SQLite database file path |
 | `ALLOW_DEV_QUICK_LOGIN` | `true` | Enables preset local demo logins (**set `false` in production**) |
 | `STORAGE_DRIVER` | `LOCAL_FS` | `LOCAL_FS` (uses `STORAGE_LOCAL_DIR=./data/storage`) or `s3` (S3 / Cloudflare R2 / Tencent COS via `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 | `LOG_DIR` | `./data/logs` | Server log directory |
 
-### 3. Built-In Local Demo Accounts (`ALLOW_DEV_QUICK_LOGIN=true`)
+### Built-In Local Demo Accounts (`ALLOW_DEV_QUICK_LOGIN=true`)
 
 | Role | Email | Password | Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -172,13 +284,13 @@ Copy `.env.example` to `.env` if you want to customize host, port, auth settings
 | **Creator (`creator`)** | `creator@arkhe.local` | `Coplay123!` | Creator Studio (`/studio`): upload `.ZIP/.HTML` packages, manage releases, turn playtest reports into iteration tickets, launch crowdfunding, recruit partners, view split earnings |
 | **Admin (`admin`)** | `admin@arkhe.local` | `Coplay123!` | Ops Hub (`/ops`): moderate works, reconcile/mark external payouts, manage 7-stage IP incubation, brand projects, complaints, and audit logs |
 
-### 4. Built-In 9 Commercial-Safe Sample Works (`db/seed.ts`)
+### Built-In 9 Commercial-Safe Sample Works (`db/seed.ts`)
 
 - **4 Original Micro-Games**: `weekly-escape` (Weekly Report Escape), `client-sorter` (Client Feedback Sorter), `rooftop-garden` (Rooftop Tomato Diary), `night-store` (Late-Night Listening Store)
 - **3 Original Micro-Apps**: `breathing-space` (36s Guided Breathing Timer), `small-steps` (Local Task Breakdown List), `palette-lab` (WCAG Contrast Ratio Checker & SVG/CSS Exporter)
 - **2 Pure MIT Open-Source Games**: `open-2048` (`gabrielecirulli/2048`, pinned commit `478b6ec...`, MIT) and `open-tower-game` (`iamkun/tower_game`, pinned commit `c6fa84a...`, MIT)
 
-### 5. Verification Commands
+### Verification Commands
 
 ```bash
 npm run lint    # ESLint static & React 19 hooks check (0 errors, 0 warnings) — PASS
@@ -197,17 +309,10 @@ npm run build   # Vite client bundle + PWA + Node server bundle (dist/boot.js) �
 | `contracts/` | Shared Zod schemas, domain labels, error codes, and the 4-role `10000-bps` integer split engine (`coplay.ts`, `economy.ts`). |
 | `db/` | 41-table SQLite schema (`schema.ts`), bootstrapper (`bootstrap.ts`), idempotent clean seeder (`seed.ts`), and clean sample assets (`seed-content/`). |
 | `src/` | React 19 + Vite frontend spanning 22 named routes (`/` feed, `/discover`, `/coplay`, `/series`, `/brand`, `/game/:slug`, `/play/:slug`, `/library`, `/rewards`, `/interactions`, `/community/*`, `/studio/*`, `/ops`, `/login`), live playtest annotator, mobile touch overlay, browser 9:16 recorder (`lib/promo-recorder.ts`), and dependency-free QR encoder (`lib/qr-matrix.ts`). |
-| `scripts/` | Single-command local startup script (`dev-up.sh`). |
-| `docs/` | Project launch & introduction kit (`GITHUB_PROJECT_INTRO.md`). |
-
----
-
-## Walkthrough Videos
-
-| Language | Details |
-| :--- | :--- |
-| **English Overview** | `ArkheCoplay_Project_Overview_EN.mp4` (`1920×1080`, `09:28`) — full live walkthrough across all 8 rings ([GitHub Releases](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases)) |
-| **Simplified Chinese Overview (中文完整介绍)** | `ArkheCoplay_项目详细介绍.mp4` (`1920×1080`, `07:52`) — live local walkthrough covering all 8 rings, real 9:16 QR recording, and ecosystem trilogy ([GitHub Releases](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases)) |
+| `scripts/` | Single-command local & container startup script (`dev-up.sh`). |
+| `docs/showcase/` | Standalone bilingual GitHub Pages streaming video showcase (`index.html`, `?lang=en` / `?lang=zh`). |
+| `docs/media/` | Lightweight HD video cover cards, 4 product screenshots, and repository social preview card. |
+| `Dockerfile` & `docker-compose.yml` | Production Node 22 Bookworm container definition with `./data:/app/data` SQLite persistence and `/api/auth/me` health check. |
 
 ---
 
@@ -221,7 +326,8 @@ npm run build   # Vite client bundle + PWA + Node server bundle (dist/boot.js) �
 
 ---
 
-## License & Clean-Room Status
+## Community, Security & License
 
-- **MIT License**: ArkheCoplay is open-source software licensed under the [MIT License](./LICENSE) (`Copyright (c) 2026 ArkheCoplay Contributors & OriginLab`).
-- **100% Zero-GPL Dependencies & Built-In Samples**: Every npm dependency and all 9 built-in sample works strictly use commercial-friendly permissive licenses (`MIT`, `Apache-2.0`, `BSD`, `ISC`, `0BSD`).
+- **Contributing Guide**: See [CONTRIBUTING.md](./CONTRIBUTING.md) for local workflow, zero-GPL rules, sandbox safety invariants, and verification checks.
+- **Security Policy**: See [SECURITY.md](./SECURITY.md) for sandbox boundaries, production hardening, and private vulnerability reporting.
+- **MIT License**: ArkheCoplay is open-source software licensed under the [MIT License](./LICENSE) (`Copyright (c) 2026 ArkheCoplay Contributors & OriginLab`), with **100% zero-GPL** dependencies and built-in sample works (`MIT`, `Apache-2.0`, `BSD`, `ISC`, `0BSD`).

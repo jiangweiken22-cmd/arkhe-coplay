@@ -1,0 +1,64 @@
+name: Bug Report
+description: Report a reproducible defect in gameplay sandbox, 9:16 QR recording, revenue split ledger, Studio, Ops, or Docker setup
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **ArkheCoplay (源创)**! For security issues (such as iframe sandbox escapes or ZIP guard bypasses), please report privately via [SECURITY.md](../../SECURITY.md) instead of a public issue.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Functional Area
+      description: Which part of the 8-ring platform is affected?
+      options:
+        - "Rings 1–2: Vertical Scroll-to-Play Feed / ZIP Guard / Runtime Sandbox"
+        - "Ring 3: 30s Lossless Trial / Monthly Coplay Pass / Checkout"
+        - "Ring 4: Browser 9:16 Promo Recorder / Scannable QR / 5% Referral Attribution"
+        - "Ring 5: 60s Verified Playtesters / Milestone Crowdfunding / Partner Contracts / 10000-bps Ledger"
+        - "Rings 6–7: IP Racing Leaderboard / Series Universe / Brand Theme Contests"
+        - "Ring 8: Creator Studio / Iteration Tickets / One-Click Fork & Remix"
+        - "Operations Hub (/ops) / Reconciliation / Moderation"
+        - "Docker / Local Startup / CI / Documentation"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What Happened?
+      description: Concise summary of the actual behavior versus what you expected.
+      placeholder: "Example: Clicking download after recording a 6s 9:16 promo clip in Safari 18..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to reproduce from a clean `npm run local:up` or `docker compose up` instance.
+      placeholder: |
+        1. Start server with `npm run local:up`
+        2. Log in as `player@arkhe.local`
+        3. Open `/` and pause 1.8s on `open-2048`
+        4. ...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js or Docker version, and browser version.
+      placeholder: "macOS 15 / Ubuntu 24.04, Node 22.14.0 (or Docker), Chrome 135"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console or Server Logs (Optional)
+      description: Paste any relevant terminal or browser console output (remove secrets first).
+      render: shell
