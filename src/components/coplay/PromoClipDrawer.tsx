@@ -277,7 +277,7 @@ export function PromoClipDrawer({
             </DialogHeader>
           </div>
 
-          <div className="grid gap-6 p-6 md:grid-cols-[270px_1fr]">
+          <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[252px_minmax(0,1fr)]">
             {/* Left: 9:16 Live Preview Canvas / Recorded Video */}
             <div className="flex flex-col items-center gap-3">
               <div className="relative aspect-[9/16] w-full max-w-[252px] overflow-hidden rounded-[14px] border border-[#E3DDD3] bg-[#111113] shadow-lg">
@@ -351,11 +351,11 @@ export function PromoClipDrawer({
             </div>
 
             {/* Right: Attribution QR Banner, Duration, Social Copy Pack & Distribution Hub */}
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Promoter 5% Attribution + Live Scannable QR Card */}
               <div
                 data-testid="promo-attribution-banner"
-                className="flex items-center justify-between gap-4 rounded-[12px] border border-[#B5DFC9] bg-[#E4F2EA]/70 p-3.5"
+                className="flex items-center justify-between gap-3 rounded-[12px] border border-[#B5DFC9] bg-[#E4F2EA]/70 p-3.5 sm:gap-4"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-[#1F8A5B]">

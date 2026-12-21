@@ -23,7 +23,15 @@ export function HighlightReelPreview({
   index: number;
 }) {
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
-  const [dwellProgress, setDwellProgress] = useState(0);
+  const dwellCycleKey = `${game.id}:${active ? 1 : 0}:${autoLaunchEnabled ? 1 : 0}:${launched ? 1 : 0}`;
+  const [dwellState, setDwellState] = useState<{ key: string; progress: number }>(() => ({
+    key: dwellCycleKey,
+    progress: 0,
+  }));
+  const dwellProgress =
+    active && autoLaunchEnabled && !launched && dwellState.key === dwellCycleKey
+      ? dwellState.progress
+      : 0;
   const [captionIdx, setCaptionIdx] = useState(0);
   const launchedAutoRef = useRef(false);
   const onLaunchRef = useRef(onLaunch);
@@ -40,12 +48,6 @@ export function HighlightReelPreview({
     ];
   }, [game.contentKind, game.genre, game.controls, game.creatorName]);
 
-  // Reset dwell progress when slide changes or exits launched state
-  useEffect(() => {
-    launchedAutoRef.current = false;
-    setDwellProgress(0);
-  }, [active, game.id, autoLaunchEnabled, launched]);
-
   // Rotate highlight keyframe subtitle every 2.4s
   useEffect(() => {
     if (!active || launched) return;
@@ -57,13 +59,14 @@ export function HighlightReelPreview({
 
   // 1.8s dwell auto-launch countdown ring
   useEffect(() => {
+    launchedAutoRef.current = false;
     if (!active || !autoLaunchEnabled || launched) return;
     const start = performance.now();
     let raf = 0;
     const tick = (now: number) => {
       const elapsed = now - start;
       const pct = Math.min(1, elapsed / AUTO_LAUNCH_MS);
-      setDwellProgress(pct);
+      setDwellState({ key: dwellCycleKey, progress: pct });
       if (pct >= 1) {
         if (!launchedAutoRef.current) {
           launchedAutoRef.current = true;
@@ -75,7 +78,7 @@ export function HighlightReelPreview({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [active, autoLaunchEnabled, launched]);
+  }, [active, autoLaunchEnabled, launched, dwellCycleKey]);
 
   // Lightweight 60fps Canvas2D highlight HUD pulse & waveform overlay
   useEffect(() => {
@@ -185,11 +188,11 @@ export function HighlightReelPreview({
 
       {/* Interactive click-to-play center overlay (only before launch) */}
       {!launched && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center pb-44 pl-5 pr-16 text-center md:p-6">
           <button
             type="button"
             onClick={onLaunch}
-            className="group relative flex flex-col items-center gap-3 rounded-[14px] border border-white/15 bg-[#111113]/72 px-7 py-5 text-[#F5F3EE] shadow-2xl backdrop-blur-md transition-all hover:scale-[1.02] hover:border-[#D96B27]/80 hover:bg-[#111113]/85"
+            className="group relative flex max-w-full flex-col items-center gap-2.5 rounded-[14px] border border-white/20 bg-[#111113]/85 px-5 py-4 text-[#F5F3EE] shadow-2xl backdrop-blur-md transition-all hover:scale-[1.02] hover:border-[#D96B27]/80 hover:bg-[#111113]/95 md:gap-3 md:px-7 md:py-5"
             aria-label={`点击秒切真机体验 ${game.title}`}
           >
             <div className="relative grid size-14 place-items-center">

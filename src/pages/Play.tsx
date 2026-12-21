@@ -207,10 +207,10 @@ function PlaySurface({
               <img
                 src={game.coverUrl}
                 alt=""
-                className="h-full w-full object-cover opacity-28 blur-xs"
+                className="h-full w-full object-cover opacity-30 blur-xs"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#111113] via-[#111113]/72 to-[#111113]/35" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111113] via-[#111113]/75 to-[#111113]/35" />
             <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-14.5rem)] max-w-xl flex-col items-center justify-center px-6 text-center">
               <p className="eyebrow">READY / 即点即体验</p>
               <h1 className="display-title mt-4 text-4xl text-[#F5F3EE] sm:text-6xl">
@@ -280,7 +280,7 @@ function PlaySurface({
             )}
 
             {trialBlocked && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[#111113]/88 px-6 text-center backdrop-blur-md">
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-[#111113]/90 px-6 text-center backdrop-blur-md">
                 <span className="grid size-14 place-items-center rounded-full bg-[#D96B27]/20 text-[#D96B27]">
                   <Lock className="size-7" />
                 </span>

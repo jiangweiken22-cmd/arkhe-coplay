@@ -32,6 +32,7 @@ export function useExperienceSession(game: CatalogGame, active = true) {
   }
 
   const { user } = useAuth();
+  const userId = user?.id;
   const gameId = game.id;
   const sessionId = playSessionId(gameId);
   const isApplication = game.contentKind === "application";
@@ -39,6 +40,7 @@ export function useExperienceSession(game: CatalogGame, active = true) {
 
   const accessQuery = useCoplayAccess(gameId, game.creatorName, active || launched, sessionId, inboundRefCode);
   const hubQuery = useCoplayHub(undefined, Boolean(user) && active);
+  const hubRefCode = hubQuery.hub.mySummary.refCode;
   const access = accessQuery.access ?? buildFallbackAccess(gameId, game.creatorName);
   const freeTrialSeconds = access.freeTrialSeconds ?? 30;
   const trialBlocked = launched && !access.unlocked && elapsed >= freeTrialSeconds;
@@ -166,7 +168,7 @@ export function useExperienceSession(game: CatalogGame, active = true) {
   }, [active, gameId, sessionId, startPending, sendStart, trackEvent]);
 
   const share = useCallback(async () => {
-    const myRefCode = hubQuery.hub.mySummary.refCode ?? (user?.id ? buildRefCode(user.id, "share") : null);
+    const myRefCode = hubRefCode ?? (userId ? buildRefCode(userId, "share") : null);
     const url = buildPromoShareUrl({
       slug: game.slug,
       from: "share",
@@ -187,7 +189,7 @@ export function useExperienceSession(game: CatalogGame, active = true) {
     } catch (error) {
       if ((error as Error).name !== "AbortError") toast.error("分享未完成，请复制浏览器地址");
     }
-  }, [game, gameId, hubQuery.hub.mySummary.refCode, sendEvent, sessionId, user?.id]);
+  }, [game, gameId, hubRefCode, sendEvent, sessionId, userId]);
 
   const replay = useCallback(() => {
     setCompleted(false);

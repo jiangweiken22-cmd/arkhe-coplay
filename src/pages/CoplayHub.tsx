@@ -179,9 +179,11 @@ export default function CoplayHub() {
     }
   };
 
+  const userId = user?.id;
+  const summaryRefCode = hub.mySummary.refCode;
   const myRefCode = useMemo(
-    () => hub.mySummary.refCode ?? (user?.id ? buildRefCode(user.id, "hub") : null),
-    [hub.mySummary.refCode, user?.id],
+    () => summaryRefCode ?? (userId ? buildRefCode(userId, "hub") : null),
+    [summaryRefCode, userId],
   );
   const activeInboundRef = getActiveRefCode();
 
@@ -460,9 +462,9 @@ export default function CoplayHub() {
       {/* Personal Promoter Attribution & Traffic Dividend Strip */}
       <section
         data-testid="hub-promoter-strip"
-        className="grid gap-4 rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF] p-5 lg:grid-cols-[1.35fr_0.65fr_0.65fr]"
+        className="grid gap-4 rounded-[14px] border border-[#E3DDD3] bg-[#FFFFFF] p-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)_minmax(0,0.65fr)]"
       >
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="mono flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#A84910]">
               <Share2 className="size-3.5" />
@@ -1683,7 +1685,7 @@ export default function CoplayHub() {
                       type="button"
                       disabled={redeemPoints.isPending || (Boolean(user) && !canAfford)}
                       onClick={() => void handleRedeemPoints(reward.key, reward.title)}
-                      className="mt-5 w-full rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B] disabled:bg-[#C9C2B6]"
+                      className="mt-5 w-full rounded-[10px] bg-[#D96B27] font-semibold text-white hover:bg-[#C25B1B] disabled:border disabled:border-[#C9C2B6] disabled:bg-[#E7E1D6] disabled:text-[#55565E] disabled:opacity-100"
                     >
                       {redeemPoints.isPending ? (
                         <LoaderCircle className="size-4 animate-spin" />

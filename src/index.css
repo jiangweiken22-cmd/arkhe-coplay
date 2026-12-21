@@ -323,16 +323,16 @@ img {
    （确保 studio/*、ops/*、Library、Series、Rewards、Interactions 等次级页
     在暖纸编辑部态下依然保持高对比度与家族一致性，绝不出现暖白底配白字！）
    ========================================================================== */
-[data-surface="paper"] :where(.bg-\[\#0a0a0a\], .bg-\[\#080808\], .bg-\[\#0d0d0d\], .bg-\[\#0f0f0f\], .bg-\[\#101010\], .bg-\[\#111\], .bg-\[\#141414\], .bg-\[\#151515\], .bg-\[\#161616\], .bg-\[\#171717\], .bg-\[\#181818\], .bg-\[\#1a1a1a\], .bg-\[\#1b1b1b\], .bg-\[\#1c1c1c\], .bg-\[\#1d1d1d\]) {
+[data-surface="paper"] :where(.bg-\[\#080808\], .bg-\[\#090909\], .bg-\[\#0a0a0a\], .bg-\[\#0b0b0b\], .bg-\[\#0c0c0c\], .bg-\[\#0d0d0d\], .bg-\[\#0f0f0f\], .bg-\[\#101010\], .bg-\[\#111\], .bg-\[\#121212\], .bg-\[\#141414\], .bg-\[\#151515\], .bg-\[\#161616\], .bg-\[\#171717\], .bg-\[\#181818\], .bg-\[\#1a1a1a\], .bg-\[\#1b1b1b\], .bg-\[\#1c1c1c\], .bg-\[\#1d1d1d\], .bg-\[\#202020\], .bg-\[\#222\], .bg-\[\#262626\]):not([data-preserve-dark]):not([data-preserve-dark] *) {
   background-color: var(--coplay-surface);
 }
-[data-surface="paper"] :where(.bg-\[\#0a0a0a\]\/95, .bg-\[\#0a0a0a\]\/96, .bg-\[\#0d0d0d\]\/97) {
+[data-surface="paper"] :where(.bg-\[\#0a0a0a\]\/95) {
   background-color: rgba(250, 247, 242, 0.96);
 }
-[data-surface="paper"] :where(.bg-\[\#151a10\], .bg-\[\#17210d\], .bg-\[\#10150c\], .bg-\[\#1b150d\], .bg-\[\#11170b\]) {
+[data-surface="paper"] :where(.bg-\[\#10150b\], .bg-\[\#10150c\], .bg-\[\#10171b\], .bg-\[\#11160c\], .bg-\[\#11170b\], .bg-\[\#141a0e\], .bg-\[\#151a10\], .bg-\[\#171d11\], .bg-\[\#17210d\], .bg-\[\#181d12\], .bg-\[\#1b150d\]):not([data-preserve-dark]):not([data-preserve-dark] *) {
   background-color: var(--coplay-accent-soft);
 }
-[data-surface="paper"] :where(.border-\[\#242424\], .border-\[\#262626\], .border-\[\#292929\], .border-\[\#2a2a2a\], .border-\[\#2b2b2b\], .border-\[\#303030\], .border-\[\#333\], .border-\[\#363636\], .border-\[\#35452a\]) {
+[data-surface="paper"] :where(.border-\[\#242424\], .border-\[\#252525\], .border-\[\#262626\], .border-\[\#292929\], .border-\[\#2a2a2a\], .border-\[\#2b2b2b\], .border-\[\#2c2c2c\], .border-\[\#2d2d2d\], .border-\[\#2e2e2e\], .border-\[\#303030\], .border-\[\#333\], .border-\[\#343434\], .border-\[\#354522\], .border-\[\#35452a\], .border-\[\#363636\], .border-\[\#3a2929\], .border-\[\#3a3a3a\], .border-\[\#3b4a2c\]):not([data-preserve-dark]):not([data-preserve-dark] *) {
   border-color: var(--coplay-border);
 }
 [data-surface="paper"] :where(.text-\[\#ee9833\]) {
@@ -628,7 +628,7 @@ img {
 .discovery-stage {
   position: relative;
   min-width: 0;
-  margin: 84px 2.4vw 48px 0;
+  margin: 84px 72px 48px 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
   border: 1px solid var(--discovery-border);
@@ -682,6 +682,11 @@ img {
   font: 10px/1.5 "IBM Plex Mono", monospace;
   letter-spacing: 0.1em;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.discovery-slide.is-running .discovery-stage-label {
+  display: none;
 }
 
 .discovery-mobile-copy {
@@ -692,16 +697,16 @@ img {
   position: absolute;
   z-index: 12;
   right: 16px;
-  bottom: 72px;
+  bottom: 54px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .discovery-rail button,
 .discovery-rail a {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
   border: 1px solid rgba(245, 243, 238, 0.26);
@@ -775,7 +780,9 @@ img {
 .discovery-runtime {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
   background: #141417;
 }
 .discovery-runtime iframe {
@@ -874,8 +881,9 @@ img {
 .discovery-pagination {
   position: fixed;
   z-index: 25;
-  right: 12px;
-  top: 38%;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1281,24 +1289,34 @@ img {
     fill: currentColor;
   }
   .discovery-rail {
-    right: 12px;
-    bottom: 96px;
-    gap: 8px;
+    right: 10px;
+    bottom: 84px;
+    gap: 7px;
   }
   .discovery-rail button,
   .discovery-rail a {
-    width: 44px;
-    height: 44px;
-  }
-  .discovery-pagination {
-    top: 118px;
-    right: 6px;
-  }
-  .discovery-pagination button {
     width: 40px;
     height: 40px;
   }
+  .discovery-pagination {
+    top: 74px;
+    right: 10px;
+    transform: none;
+    flex-direction: row;
+    gap: 4px;
+  }
+  .discovery-pagination button {
+    width: 32px;
+    height: 32px;
+  }
+  .discovery-pagination span {
+    padding: 4px 6px;
+  }
   .discovery-hint {
+    display: none;
+  }
+  .discovery-shell.has-running-slide .discovery-header,
+  .discovery-shell.has-running-slide .discovery-pagination {
     display: none;
   }
   .discovery-slide.is-running .discovery-meta,
@@ -1307,7 +1325,7 @@ img {
     display: none;
   }
   .discovery-slide.is-running .discovery-rail {
-    bottom: 66px;
+    bottom: 58px;
   }
   .discovery-runtime-status {
     left: 10px;

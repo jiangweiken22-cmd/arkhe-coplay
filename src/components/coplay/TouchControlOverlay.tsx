@@ -64,7 +64,7 @@ export function TouchControlOverlay({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 rounded-[14px] border border-white/18 bg-[#111113]/88 p-3 text-[#F5F3EE] shadow-2xl backdrop-blur-md",
+        "flex flex-col gap-2 rounded-[14px] border border-white/20 bg-[#111113]/90 p-3 text-[#F5F3EE] shadow-2xl backdrop-blur-md",
         className,
       )}
       aria-label="虚拟触控输入桥"

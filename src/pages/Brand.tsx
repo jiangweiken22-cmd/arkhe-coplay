@@ -43,6 +43,27 @@ import {
 import { compactNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+function createDefaultNewContest() {
+  return {
+    title: "",
+    sponsorBrand: "",
+    theme: "",
+    prizePoolYuan: "5000",
+    revenueShareBps: "1000",
+    deadlineDate: new Date(Date.now() + THIRTY_DAYS_MS).toISOString().slice(0, 10),
+  };
+}
+
+function fallbackContestDeadlineMs() {
+  return Date.now() + THIRTY_DAYS_MS;
+}
+
+function buildSponsorIdempotencyKey(contestId: number) {
+  return `sponsor-${contestId}-${Date.now()}`;
+}
+
 export default function Brand() {
   const { user } = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -62,14 +83,7 @@ export default function Brand() {
 
   // Create contest dialog state
   const [createContestOpen, setCreateContestOpen] = useState(false);
-  const [newContest, setNewContest] = useState({
-    title: "",
-    sponsorBrand: "",
-    theme: "",
-    prizePoolYuan: "5000",
-    revenueShareBps: "1000",
-    deadlineDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-  });
+  const [newContest, setNewContest] = useState(createDefaultNewContest);
 
   // Sponsor prize pool state
   const [sponsorContestId, setSponsorContestId] = useState<number | null>(null);
@@ -119,7 +133,7 @@ export default function Brand() {
     const shareBps = Number(newContest.revenueShareBps);
     const deadlineMs = newContest.deadlineDate
       ? new Date(`${newContest.deadlineDate}T23:59:59`).getTime()
-      : Date.now() + 30 * 24 * 60 * 60 * 1000;
+      : fallbackContestDeadlineMs();
     if (
       newContest.title.trim().length < 2 ||
       newContest.sponsorBrand.trim().length < 2 ||
@@ -143,14 +157,7 @@ export default function Brand() {
       });
       toast.success(`跨界命题赛《${newContest.title.trim()}》已上线开放报名！`);
       setCreateContestOpen(false);
-      setNewContest({
-        title: "",
-        sponsorBrand: "",
-        theme: "",
-        prizePoolYuan: "5000",
-        revenueShareBps: "1000",
-        deadlineDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-      });
+      setNewContest(createDefaultNewContest());
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "发起跨界命题赛失败");
     }
@@ -171,7 +178,7 @@ export default function Brand() {
         contestId,
         amountCents: Math.round(yuan * 100),
         provider: sponsorProvider,
-        idempotencyKey: `sponsor-${contestId}-${Date.now()}`,
+        idempotencyKey: buildSponsorIdempotencyKey(contestId),
       });
       toast.success(
         `已追加赞助 ¥${yuan.toFixed(2)}！资金已实时进入 10000-bps 分账账本${res.orderNo ? `（单号 ${res.orderNo}）` : ""}`,

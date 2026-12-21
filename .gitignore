@@ -1,7 +1,6 @@
 # Logs
 logs
 *.log
-!verifier/runs/**/*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -52,9 +51,8 @@ data/
 .local-storage/
 .local-data/
 
-# Verifier run screenshots
-verifier/runs/*.png
-verifier/runs/**/*.png
+# Verifier run artifacts
+verifier/runs/
 # TypeScript cache
 *.tsbuildinfo
 # Build outputs

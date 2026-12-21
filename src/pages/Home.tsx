@@ -302,7 +302,10 @@ export default function Home() {
   };
 
   return (
-    <div data-surface="stage" className="discovery-shell">
+    <div
+      data-surface="stage"
+      className={cn("discovery-shell", activeSlideRunning && "has-running-slide")}
+    >
       <a href="#discovery-feed" className="discovery-skip">
         跳到作品内容
       </a>
@@ -753,24 +756,25 @@ function FeedSlide({
         {/* Live Sandbox Runtime */}
         {launched && (
           <div className="discovery-runtime">
-            {/* Top gesture-lock pill when running */}
-            <div className="absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-              <div className="pointer-events-auto flex items-center gap-2">
+            {/* Dedicated non-occluding top sandbox control bar */}
+            <div className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#141417] px-3">
+              <div className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   data-testid="exit-play-scroll-pill"
                   onClick={session.stop}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-[#111113]/88 px-3.5 text-xs font-semibold text-[#F5F3EE] shadow-lg backdrop-blur-md transition-colors hover:border-[#D96B27] hover:bg-[#D96B27]"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-[#19191C] px-3 text-xs font-semibold text-[#F5F3EE] transition-colors hover:border-[#D96B27] hover:bg-[#D96B27]"
                 >
                   <Square className="size-3 fill-current" />
-                  <span>退出试玩 · 继续上下刷流</span>
+                  <span className="sm:hidden">退出试玩</span>
+                  <span className="hidden sm:inline">退出试玩 · 继续上下刷流</span>
                 </button>
                 <div className="hidden items-center gap-1 sm:flex">
                   <button
                     type="button"
                     disabled={index === 0}
                     onClick={onPrevSlide}
-                    className="grid size-8 place-items-center rounded-full border border-white/15 bg-[#111113]/85 text-[#F5F3EE] disabled:opacity-30 hover:border-[#D96B27]"
+                    className="grid size-8 place-items-center rounded-full border border-white/15 bg-[#19191C] text-[#F5F3EE] disabled:opacity-30 hover:border-[#D96B27]"
                     aria-label="切到上一款作品"
                   >
                     <ChevronUp className="size-4" />
@@ -779,7 +783,7 @@ function FeedSlide({
                     type="button"
                     disabled={index === total - 1}
                     onClick={onNextSlide}
-                    className="grid size-8 place-items-center rounded-full border border-white/15 bg-[#111113]/85 text-[#F5F3EE] disabled:opacity-30 hover:border-[#D96B27]"
+                    className="grid size-8 place-items-center rounded-full border border-white/15 bg-[#19191C] text-[#F5F3EE] disabled:opacity-30 hover:border-[#D96B27]"
                     aria-label="切到下一款作品"
                   >
                     <ChevronDown className="size-4" />
@@ -787,10 +791,15 @@ function FeedSlide({
                 </div>
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-2">
-                <TouchControlOverlay onInput={sendVirtualInput} />
+              <div className="relative flex shrink-0 items-center gap-2">
+                <div className="relative">
+                  <TouchControlOverlay
+                    onInput={sendVirtualInput}
+                    className="max-sm:[&>span]:hidden"
+                  />
+                </div>
                 {access.unlocked ? (
-                  <span className="mono inline-flex h-9 items-center gap-1.5 rounded-full border border-[#1F8A5B]/50 bg-[#111113]/88 px-3 text-[11px] font-semibold text-[#7EE0B0] backdrop-blur-md">
+                  <span className="mono inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1F8A5B]/50 bg-[#1F8A5B]/15 px-3 text-[11px] font-semibold text-[#7EE0B0]">
                     <Unlock className="size-3.5" />
                     已畅玩解锁
                   </span>
@@ -799,7 +808,7 @@ function FeedSlide({
                     type="button"
                     onClick={() => setPaywallManualOpen(true)}
                     data-testid="trial-countdown-badge"
-                    className="mono inline-flex h-9 items-center gap-1.5 rounded-full border border-[#D96B27]/70 bg-[#111113]/90 px-3 text-[11px] font-semibold text-[#F3A46F] backdrop-blur-md hover:bg-[#D96B27] hover:text-white"
+                    className="mono inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D96B27]/70 bg-[#D96B27]/15 px-3 text-[11px] font-semibold text-[#F3A46F] hover:bg-[#D96B27] hover:text-white"
                   >
                     <Timer className="size-3.5" />
                     免费试玩 {trialRemainingSeconds}s
@@ -808,34 +817,36 @@ function FeedSlide({
               </div>
             </div>
 
-            {!loaded && !runtimeError && (
-              <div className="discovery-loading">
-                <LoaderCircle className="size-7 animate-spin" />
-                <span className="text-xs font-medium">正在无白屏切换至隔离沙箱真机…</span>
-              </div>
-            )}
+            <div className="relative min-h-0 flex-1">
+              {!loaded && !runtimeError && (
+                <div className="discovery-loading">
+                  <LoaderCircle className="size-7 animate-spin" />
+                  <span className="text-xs font-medium">正在无白屏切换至隔离沙箱真机…</span>
+                </div>
+              )}
 
-            {runtimeError ? (
-              <div className="discovery-runtime-error">
-                <WifiOff />
-                <h2>资源加载失败</h2>
-                <p>请检查网络，或重新加载当前版本。</p>
-                <Button onClick={session.replay}>重新加载</Button>
-              </div>
-            ) : (
-              <iframe
-                key={frameKey}
-                ref={iframeRef}
-                data-testid="runtime-frame"
-                src={`/api/runtime/${game.currentVersionId}/index.html`}
-                title={`${game.title}${typeLabel}运行区域`}
-                sandbox="allow-scripts allow-pointer-lock"
-                allow="fullscreen; gamepad; autoplay"
-                style={{ opacity: loaded ? 1 : 0 }}
-                onLoad={() => session.setLoaded(true)}
-                onError={() => session.setRuntimeError(true)}
-              />
-            )}
+              {runtimeError ? (
+                <div className="discovery-runtime-error">
+                  <WifiOff />
+                  <h2>资源加载失败</h2>
+                  <p>请检查网络，或重新加载当前版本。</p>
+                  <Button onClick={session.replay}>重新加载</Button>
+                </div>
+              ) : (
+                <iframe
+                  key={frameKey}
+                  ref={iframeRef}
+                  data-testid="runtime-frame"
+                  src={`/api/runtime/${game.currentVersionId}/index.html`}
+                  title={`${game.title}${typeLabel}运行区域`}
+                  sandbox="allow-scripts allow-pointer-lock"
+                  allow="fullscreen; gamepad; autoplay"
+                  style={{ opacity: loaded ? 1 : 0 }}
+                  onLoad={() => session.setLoaded(true)}
+                  onError={() => session.setRuntimeError(true)}
+                />
+              )}
+            </div>
 
             {/* 30s Trial Pause Scrim if blocked and user closed modal */}
             {trialBlocked && (

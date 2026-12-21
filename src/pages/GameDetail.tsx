@@ -264,7 +264,7 @@ export default function GameDetail() {
         ) : (
           <div className="grid-texture absolute inset-0" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#111113] via-[#111113]/84 to-[#111113]/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#111113] via-[#111113]/85 to-[#111113]/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111113] via-transparent to-[#111113]/35" />
 
         <div className="relative mx-auto flex min-h-[520px] max-w-[1520px] flex-col justify-end px-5 py-12 sm:px-10 lg:min-h-[600px] lg:px-11 lg:py-14">

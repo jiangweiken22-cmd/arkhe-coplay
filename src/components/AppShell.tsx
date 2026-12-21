@@ -370,8 +370,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={cn(
             "sticky top-0 z-40 flex h-16 items-center justify-between border-b px-4 backdrop-blur-md lg:h-[72px] lg:justify-end lg:px-10",
             isStage
-              ? "border-white/10 bg-[#111113]/92 text-[#F5F3EE]"
-              : "border-[#E3DDD3] bg-[#FAF7F2]/94 text-[#16161A]",
+              ? "border-white/10 bg-[#111113]/90 text-[#F5F3EE]"
+              : "border-[#E3DDD3] bg-[#FAF7F2]/95 text-[#16161A]",
           )}
         >
           <div className="lg:hidden">
@@ -412,7 +412,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={cn(
                 "grid size-10 place-items-center rounded-[8px] transition-colors",
                 isStage
-                  ? "text-[#B8B5AD] hover:bg-white/8 hover:text-white"
+                  ? "text-[#B8B5AD] hover:bg-white/10 hover:text-white"
                   : "text-[#55565E] hover:bg-[#E7E1D6]/70 hover:text-[#16161A]",
               )}
             >
@@ -427,8 +427,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={cn(
           "safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pt-2 backdrop-blur-lg lg:hidden",
           isStage
-            ? "border-white/12 bg-[#141417]/95"
-            : "border-[#E3DDD3] bg-[#FAF7F2]/96",
+            ? "border-white/15 bg-[#141417]/95"
+            : "border-[#E3DDD3] bg-[#FAF7F2]/95",
         )}
         aria-label="移动端导航"
       >
