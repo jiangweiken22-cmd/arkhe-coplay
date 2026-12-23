@@ -329,6 +329,30 @@ npm run build   # Vite client bundle, PWA assets, and Node server bundle (dist/b
 
 ---
 
+## Frequently Asked Questions
+
+### What is ArkheCoplay, and how does it compare to itch.io or commercial HTML5 game portals?
+
+ArkheCoplay is a self-hosted open-source publishing platform for HTML5 web games and browser micro-apps built with TypeScript, React 19, Hono, tRPC, and single-file SQLite. Unlike static download directories or commercial web portals that take 40% to 50% of revenue and mandate proprietary ad SDKs, ArkheCoplay bundles post-launch discovery, monetization, testing, and revenue sharing in one deployable server. Visitors browse a vertical playable feed that boots builds in 1.8 seconds inside an isolated iframe, try paid titles for 30 seconds without signing up, buy single works or a monthly pass, and settle every payout on one transparent integer basis-point ledger.
+
+### How does ArkheCoplay isolate uploaded HTML5 builds and prevent malicious archives?
+
+Every uploaded `.ZIP` or `.HTML` package passes through `api/services/package-service.ts`, which enforces limits of 1,500 files, 500 MB uncompressed, and 100 MB per file. The validator blocks zip bombs exceeding a 250x compression ratio above 1 MB, Unix symlinks, path traversal, duplicate entries, unapproved extensions, and executable or server scripts such as `.php`, `.sh`, `.py`, and `.exe`. Approved builds run inside an opaque-origin iframe (`sandbox="allow-scripts allow-pointer-lock allow-forms allow-modals"`, strictly without `allow-same-origin`) under a tight Content-Security-Policy so third-party code cannot read host cookies or localStorage. A lightweight bridge also translates mobile touch input into standard keyboard events.
+
+### How do browser 9:16 QR share clips, 60-second playtesting, and 10000-bps splits work?
+
+Players record `540x960` vertical clips directly inside the browser using Canvas and MediaRecorder with zero FFmpeg or server workers. A zero-dependency TypeScript ISO/IEC 18004 QR encoder appends a scannable referral end-card in the final 1.8 seconds, crediting 5% (`500 bps`) to the sharer on purchases, monthly passes, or pledges within 30 days while blocking self-referrals. Certified playtesters must pass 60 server-timed seconds (`HTTP 403` under 60s) before annotating screenshots for points and studio tickets. All orders, crowdfunding pledges, collaborator contracts, and brand contests clear via Largest Remainder integer math totaling `10000 bps` across creator, partners, promoter, and a 20% platform cap.
+
+### What is required to self-host ArkheCoplay locally or in Docker?
+
+You can start ArkheCoplay with Docker Compose (`docker compose up -d --build`) without installing Node.js on the host, or run locally on Node.js 20 or newer via `npm run local:up`. Both methods initialize all 41 SQLite tables in `./data/coplay.sqlite`, seed 9 permissive-licensed sample works (4 original micro-games, 3 micro-apps, and 2 MIT games) plus 3 demo accounts (`player`, `creator`, `admin`), and listen on port `3300`. Storage defaults to local disk (`LOCAL_FS`) and switches cleanly to S3, Cloudflare R2, or Tencent COS via environment variables. All npm dependencies and sample builds use permissive licenses with zero GPL packages.
+
+### What are the current limitations for payments, interface language, and scale?
+
+ArkheCoplay ships 22 working routes, 84 passing Vitest checks, idempotent order records, and an operations console for external payout reconciliation (`pending` to `reconciled` to `paid`). Payment processor schemas for `wechat_split`, `alipay_royalty`, and `stripe_connect` exist in contracts, while checkout defaults to local `mock_instant` simulation until you wire a licensed merchant processor. The web interface is currently in Simplified Chinese with English docs and an English walkthrough video. Default single-file SQLite fits single-node hosts; multi-instance scale requires migrating to PostgreSQL or MySQL. Optional paid human business and AI mentor advisory is available separately from the MIT software.
+
+---
+
 ## Contributing, security, and license
 
 - **Contributing**: See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, zero-GPL dependency rules, sandbox invariants, and pre-PR checks.
