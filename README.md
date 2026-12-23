@@ -109,6 +109,14 @@ Click either cover below to open the [online video player](https://jiangweiken22
 
 ---
 
+## Visual overview cards
+
+| Self-Hosted Playable Platform | 30s Sandboxed Feed & 9:16 QR Clips | Crowdfunding, Bounties & 10k-bps Splits |
+| :---: | :---: | :---: |
+| ![ArkheCoplay Flagship Preview](./docs/media/social-preview-main.png) | ![ArkheCoplay Sandbox Preview](./docs/media/social-preview-sandbox.png) | ![ArkheCoplay Splits Preview](./docs/media/social-preview-splits.png) |
+
+---
+
 ## Overview
 
 Shipping a small web game or utility app is straightforward, but the work after coding is usually split across unrelated platforms:
@@ -131,16 +139,20 @@ One-click remix & new creators ◄─ Brand-sponsored contests ◄─ Series IP 
 
 ## How it fits into Arkhe
 
-ArkheCoplay is the publishing, distribution, and revenue-splitting layer of the three MIT-licensed Arkhe repositories:
+ArkheCoplay is the publishing, distribution, and revenue-splitting layer of the three open-source Arkhe repositories. It directly accepts `.HTML` and `.ZIP` micro-apps or web games built during coursework and studio sprints in [ArkheCamp](https://github.com/jiangweiken22-cmd/arkhe-camp) (1,060+ courses, 9 zero-API browser AI labs, and offline Build Bench) and reviewed for unit economics and legal risk in [ArkheOS](https://github.com/jiangweiken22-cmd/arkhe-os):
+
+1. **Build & Learn in ArkheCamp**: Learners and OPC builders draft a 5-line micro-spec, complete browser AI labs, and export a working single-file HTML5 game or AI micro-app.
+2. **Stress-Test in ArkheOS**: Founders verify compliance vetoes, pricing, and 5-currency cashflow stop-loss caps before spending launch budget.
+3. **Launch & Share Revenue in ArkheCoplay**: Upload the `.ZIP`/`.HTML` build for 1.8s sandboxed trials, 30s sign-up-free play, browser 9:16 QR referral clips (500 bps), 60s timed bug bounties, milestone crowdfunding, and 10,000-bps integer revenue splits.
 
 ```text
-[1] ArkheOS (源策)      ──►  Evaluate business plans before spending: multi-advisor debates,
-                             hard veto rules, live collaboration rooms, and financial calculators
+[1] ArkheOS (源策)      ──►  Evaluate business plans before spending: 9 advisor seats,
+                             5 code-enforced vetoes, live collaboration rooms, and 12 financial calculators
         │
         ▼
-[2] ArkheCamp (源点少年) ──►  Learn AI and foundational business skills through hands-on practice,
-                             using AI to build and refine a business project idea with online lessons
-                             and a PhD-level human mentor team for the hybrid Arkhe Youth camp
+[2] ArkheCamp (源点少年) ──►  1,060+ bilingual courses (7 pillars x 12 departments), 9 zero-API browser AI labs,
+                             DeepTutor dual-loop, OpenMAIC 6-scene classroom, offline Build Bench exports,
+                             and a PhD-level human mentor team for Arkhe Youth camps and remote adults
         │
         ▼
 [3] ArkheCoplay (源创)   ──►  Publish playable web builds, run 30s trials and monthly passes,
@@ -324,7 +336,7 @@ npm run build   # Vite client bundle, PWA assets, and Node server bundle (dist/b
 | Repository | Function | Primary users | License |
 | :--- | :--- | :--- | :--- |
 | **[ArkheOS · 源策](https://github.com/jiangweiken22-cmd/arkhe-os)** | Multi-advisor business plan evaluation, hard veto rules, live whiteboard/voice/screen rooms, blind voting, and multi-currency financial calculators | Founders, solo OPC builders, small teams, remote adult business consulting | MIT |
-| **[ArkheCamp · 源点少年](https://github.com/jiangweiken22-cmd/arkhe-camp)** | Hands-on AI and business fundamentals studio for building and refining a business project idea, combining online lessons with a PhD-level human mentor team | Hybrid Arkhe Youth incubation camp (ages 9 to 15), remote adult AI teaching and practice, international AI education, OPC coaching, and cross-border consulting | MIT |
+| **[ArkheCamp · 源点少年](https://github.com/jiangweiken22-cmd/arkhe-camp)** | 1,060+ bilingual courses (7 pillars x 12 departments), 9 zero-API browser AI labs, DeepTutor dual-loop, OpenMAIC 6-scene classroom, offline Build Bench exports, and a PhD-level human mentor desk | Hybrid Arkhe Youth incubation camp (ages 9 to 18), remote adult AI teaching and practice, international AI education, OPC coaching, and cross-border consulting | MIT + CC-BY-4.0 |
 | **[ArkheCoplay · 源创](https://github.com/jiangweiken22-cmd/arkhe-coplay)** *(this repo)* | Publishing, 30s sandbox trials, monthly passes, shared referral traffic, 60s playtest bounties, milestone crowdfunding, `10000-bps` 4-role splits, series IP incubation, brand contests, and one-click remixing | Indie game and micro-app developers, playtesters, collaborators, brand sponsors | MIT |
 
 ---

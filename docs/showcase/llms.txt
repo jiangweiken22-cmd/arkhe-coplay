@@ -1,40 +1,40 @@
 # ArkheCoplay (源创)
 
-> Self-hosted open-source HTML5 web game and AI micro-app platform on single-file SQLite featuring 1.8s sandboxed iframe trials, 30s instant play, monthly passes, browser 9:16 QR share clips, 60s bug bounties, crowdfunding, and 10000-bps revenue splits.
+> Self-hosted open-source itch.io alternative for HTML5 web games and AI micro-apps on single-file SQLite: 1.8s sandboxed iframe trials, 30s sign-up-free play, monthly Coplay Pass, browser 9:16 QR share clips, 60s playtest bug bounties, milestone crowdfunding, 10000-bps integer revenue splits, and direct publishing for ArkheCamp student/builder exports.
 
-ArkheCoplay combines post-launch web game and micro-app publishing, playable feed discovery, playtest feedback, milestone crowdfunding, collaborator split contracts, series IP incubation, brand contests, and one-click remixing inside one TypeScript + SQLite server with 41 tables and zero GPL dependencies.
+ArkheCoplay packs post-launch publishing, vertical playable feed discovery, playtest feedback, milestone crowdfunding, collaborator split contracts, series IP incubation, brand contests, and one-click remixing inside one TypeScript + SQLite server with 41 tables and zero GPL dependencies.
 
 ## Canonical Links
 
-- [GitHub Repository](https://github.com/jiangweiken22-cmd/arkhe-coplay): Source code, 9 permissive sample works, 84 Vitest checks, and MIT license
-- [English README](https://github.com/jiangweiken22-cmd/arkhe-coplay/blob/main/README.md): Complete documentation, architecture, security limits, and Docker setup
-- [Chinese README (简体中文)](https://github.com/jiangweiken22-cmd/arkhe-coplay/blob/main/README.zh-CN.md): Full Chinese documentation
-- [Bilingual Walkthrough Video Player](https://jiangweiken22-cmd.github.io/arkhe-coplay/): Stream 1080p English (09:28) and Chinese (07:52) walkthroughs with chapters
-- [Release v1.0.0 Downloads](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0): Direct 1080p MP4 downloads
+- [GitHub Repository](https://github.com/jiangweiken22-cmd/arkhe-coplay): Source code, 9 permissive sample works, 84 Vitest checks, Docker Compose, and MIT license
+- [English README](https://github.com/jiangweiken22-cmd/arkhe-coplay/blob/main/README.md): Architecture, sandbox security rules, APIs, and deployment guide
+- [Chinese README (简体中文)](https://github.com/jiangweiken22-cmd/arkhe-coplay/blob/main/README.zh-CN.md): Full Simplified Chinese documentation
+- [Bilingual Walkthrough Video Player](https://jiangweiken22-cmd.github.io/arkhe-coplay/): Stream 1080p English and Chinese walkthroughs with chapters
+- [Release Downloads](https://github.com/jiangweiken22-cmd/arkhe-coplay/releases/tag/v1.0.0): Direct 1080p MP4 downloads
 - [MIT License](https://github.com/jiangweiken22-cmd/arkhe-coplay/blob/main/LICENSE): Permissive license with zero GPL dependencies
 
 ## Core Capabilities
 
-- **Vertical Playable Feed & Isolated Sandbox**: Boots HTML5 builds in 1.8s inside opaque-origin iframes (strict CSP, no `allow-same-origin`) with a touch-to-keyboard mobile bridge and zip-bomb/symlink/script archive scanning.
-- **30s Instant Trials & Coplay Pass**: Visitors play paid titles for 30s without signing up, buy single titles or subscribe to a 30-day Coplay Pass (`¥29`), and preview exact 4-role revenue splits before paying.
-- **Browser 9:16 QR Share Clips**: Records `540x960` clips in-browser via Canvas + MediaRecorder (no FFmpeg), appends a zero-dep ISO/IEC 18004 referral QR end-card, and attributes 5% (`500 bps`) referral shares over 30 days.
-- **60s Bug Playtesting & Crowdfunding**: Server wall-clock timed 60s playtest reports (`HTTP 403` under 60s) with screenshot annotation boxes, points redemption, studio iteration tickets, and milestone crowdfunding.
-- **10000-bps 4-Role Integer Split Ledger**: Largest Remainder Method integer clearing across lead creator (`>= 10%`), collaborators + promoter (`<= 70%`), and platform (`20%` cap), accurate to `¥0.01`.
-- **Series IP, Brand Contests & One-Click Fork/Remix**: Groups works into Series Universes, runs brand-sponsored contests on the same ledger, and lets players fork playable builds with parent lineage recorded.
+- **Vertical Playable Feed & Isolated Sandbox**: Boots HTML5 games and AI micro-apps in 1.8s inside opaque-origin iframes (strict CSP, no `allow-same-origin`) with a mobile touch-to-keyboard bridge and zip-bomb, symlink, and server-script archive checks.
+- **30s Instant Trials & Coplay Pass**: Visitors play paid titles for 30 seconds with zero registration, purchase single titles or subscribe to a 30-day Coplay Pass (`¥29`), and inspect exact 4-role revenue splits before checkout.
+- **Browser 9:16 QR Share Clips**: Records `540x960` clips directly in the browser via Canvas + MediaRecorder (zero FFmpeg), appends a zero-dependency ISO/IEC 18004 QR referral end-card, and attributes 5% (`500 bps`) over 30 days while blocking self-referrals.
+- **60s Playtest Bug Bounties & Crowdfunding**: Enforces server wall-clock 60s playtest sessions (`HTTP 403` under 60s) with screenshot annotation boxes, points redemption, studio iteration tickets, and milestone crowdfunding.
+- **10000-bps 4-Role Integer Split Ledger**: Largest Remainder Method integer clearing across lead creator (`>= 10%`), collaborators + promoter (`<= 70%`), and platform (`<= 20%` cap), accurate to `¥0.01`.
+- **ArkheCamp Export Target, Series IP & One-Click Remix**: Accepts single-file HTML5/ZIP builds exported from ArkheCamp's Build Bench and courses, groups titles into Series Universes, runs brand contests on the same ledger, and tracks fork lineage.
 
 ## Quick Start
 
-- Docker Compose (no host Node.js required): `docker compose up -d --build` (serves `http://127.0.0.1:3300` with 41 SQLite tables and 9 sample works seeded).
+- Docker Compose (zero host Node.js needed): `docker compose up -d --build` (serves `http://127.0.0.1:3300` with 41 SQLite tables and 9 seeded sample works).
 - Local Node.js (`>= 20`): `npm run local:up` (or `./scripts/dev-up.sh --prod`).
-- Storage: `LOCAL_FS` by default, switchable to S3, Cloudflare R2, or Tencent COS.
+- Storage adapters: `LOCAL_FS` by default, switchable to S3, Cloudflare R2, or Tencent COS.
 
-## Related Arkhe Repositories
+## Related Arkhe Trilogy Repositories
 
-- [ArkheOS (源策)](https://github.com/jiangweiken22-cmd/arkhe-os): Local-first AI boardroom for pre-investment risk review and cashflow modeling
-- [ArkheCamp (源点少年)](https://github.com/jiangweiken22-cmd/arkhe-camp): Bilingual AI & business learning workbench paired with PhD-led human mentors
+- [ArkheCamp (源点少年)](https://github.com/jiangweiken22-cmd/arkhe-camp): Bilingual AI & business learning workbench with 1,060+ open courses, 9 browser AI labs, DeepTutor dual-loop, OpenMAIC 6-scene classroom, and PhD mentors
+- [ArkheOS (源策)](https://github.com/jiangweiken22-cmd/arkhe-os): Local-first AI boardroom with 9 advisor seats, 5 code-enforced vetoes, and 12 synced 5-currency cashflow calculators
 
 ## FAQ Highlights
 
-- **Sandbox security**: Validates uploaded `.ZIP`/`.HTML` archives against zip bombs, symlinks, and server scripts, and isolates runtime execution without `allow-same-origin`.
-- **Payment & UI notes**: Defaults to `mock_instant` checkout with external reconciliation and contracts for `wechat_split`/`alipay_royalty`/`stripe_connect`; web UI is currently Simplified Chinese with English docs and video.
-- **Zero GPL & optional mentors**: 100% permissive dependencies and samples under MIT; optional paid human business and AI mentors available separately.
+- **How it differs from itch.io or ad-funded portals**: Runs self-hosted on a single SQLite file with a 1.8s vertical playable feed, 30s instant trials, 60s timed bug bounties, milestone crowdfunding, and an open 10000-bps split ledger capping platform take at 20%.
+- **Archive & iframe isolation**: Blocks zip bombs (`> 250x` ratio over 1 MB), symlinks, path traversal, and server scripts (`.php`/`.sh`/`.py`/`.exe`), running every build in an opaque-origin iframe without `allow-same-origin`.
+- **Payment & UI notes**: Defaults to `mock_instant` checkout with reconciliation contracts for `wechat_split`, `alipay_royalty`, and `stripe_connect`; web UI is Simplified Chinese with bilingual documentation and walkthrough videos.

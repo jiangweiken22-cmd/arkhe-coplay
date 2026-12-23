@@ -109,6 +109,14 @@
 
 ---
 
+## 核心能力预览卡片
+
+| 自托管微应用与游戏平台 | 30 秒沙盒试玩与 9:16 二维码短片 | 里程碑众筹、60 秒测虫与万分比分账 |
+| :---: | :---: | :---: |
+| ![ArkheCoplay 全景预览](./docs/media/social-preview-main.png) | ![ArkheCoplay 沙盒与短片预览](./docs/media/social-preview-sandbox.png) | ![ArkheCoplay 众筹与分账预览](./docs/media/social-preview-splits.png) |
+
+---
+
 ## 项目简介
 
 独立开发者做出一款 HTML5 小游戏或网页微工具后，后续的分发、反馈收集与收入结算往往分散在不同平台：
@@ -131,14 +139,18 @@
 
 ## 与 Arkhe 系列项目的关系
 
-源创（ArkheCoplay）与另外两个采用 MIT 协议开源的 Arkhe 项目配套衔接：
+源创（ArkheCoplay）直接承接 [源点少年 · ArkheCamp](https://github.com/jiangweiken22-cmd/arkhe-camp)（1,060+ 双语开源课程、9 个零 API 浏览器实验室与离线造物台）产出的 `.HTML`/`.ZIP` 微应用与小游戏，以及经 [源策 · ArkheOS](https://github.com/jiangweiken22-cmd/arkhe-os) 完成风险与财务校验后的上线项目：
+
+1. **在 ArkheCamp 学习并造出原型**：学习者与独立开发者按 5 行微规格完成实战，导出可运行的单文件 HTML5 游戏或 AI 微应用。
+2. **在 ArkheOS 完成投前压力测试**：在投入资金前核验合规硬否决项、定价策略与五币种现金流止损线。
+3. **在 ArkheCoplay 上架试玩与分账**：上传作品包进入 1.8 秒隔离沙盒信息流，支持免注册 30 秒试玩、浏览器录制 9:16 二维码引流短片（500 bps 归因）、60 秒计时测虫赏金、里程碑众筹与万分比整数清分。
 
 ```text
-[1] 源策 · ArkheOS      ──►  投入资金前评估商业方案：多顾问推演、一票否决规则、实时白板/语音/屏幕协同与多币种财务测算
+[1] 源策 · ArkheOS      ──►  投入资金前评估商业方案：9 席顾问、5 席代码级硬否决、实时白板/语音/屏幕协同与 12 项多币种测算
         │
         ▼
-[2] 源点少年 · ArkheCamp ──►  帮助用户学习 AI 与基础商业知识并动手实践，用 AI 辅助构建和完善自己的商业项目 idea；
-                             采用在线教学配合博士团队真人后台老师，主要服务线上线下结合的 Arkhe Youth 孵化营
+[2] 源点少年 · ArkheCamp ──►  1,060+ 双语课程（7 大支柱 × 12 大学部）、9 个零 API 浏览器实验室、DeepTutor 双循环、
+                             OpenMAIC 六幕课堂、离线造物台作品导出与博士团队真人后台老师
         │
         ▼
 [3] 源创 · ArkheCoplay   ──►  承接作品发布与商业化运营：沙箱试玩、月度通行证、互推流量池与二维码推广分成、
@@ -319,7 +331,7 @@ npm run build   # 前端生产包、PWA 资源与 Node 服务端产物编译（d
 | 项目 | 主要功能 | 适用人群与场景 | 开源协议 |
 | :--- | :--- | :--- | :--- |
 | **[源策 · ArkheOS](https://github.com/jiangweiken22-cmd/arkhe-os)** | 多顾问商业方案推演、一票否决规则、实时白板/语音/屏幕协同、盲投与多币种财务测算 | 创业者、一人公司（OPC）经营者、小型团队、远程成人跨境商业咨询与商业辅导 | MIT |
-| **[源点少年 · ArkheCamp](https://github.com/jiangweiken22-cmd/arkhe-camp)** | 帮助用户学习 AI 与基础商业知识并动手实践，用 AI 辅助构建与完善自己的商业项目 idea；采用在线教学配合博士团队真人后台老师 | 线上线下结合的 Arkhe Youth 孵化营（9–15 岁），同时支持远程成人 AI 教学与实践、AI 教育出海、OPC 商业辅导与跨境商业咨询 | MIT |
+| **[源点少年 · ArkheCamp](https://github.com/jiangweiken22-cmd/arkhe-camp)** | 1,060+ 双语开源课程（7 大支柱 × 12 大学部）、9 个零 API 浏览器实验室、DeepTutor 双循环、OpenMAIC 六幕课堂、离线造物台作品导出与博士团队真人后台老师 | 线上线下结合的 Arkhe Youth 孵化营（9-18 岁），同时支持远程成人 AI 教学与实践、AI 教育出海、OPC 商业辅导与跨境商业咨询 | MIT + CC-BY-4.0 |
 | **[源创 · ArkheCoplay](https://github.com/jiangweiken22-cmd/arkhe-coplay)** *（本仓库）* | 网页游戏与微应用开发上传、30 秒沙箱试玩与月度通行证、互推流量池与 5% 二维码推广分成、试玩悬赏、阶段众筹、`10000-bps` 四角色分账、系列 IP 孵化、品牌命题赞助与作品派生改编 | 独立游戏与微应用开发者、试玩评测玩家、开发协作者、品牌赞助方 | MIT |
 
 ---
